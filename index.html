@@ -93,6 +93,9 @@ h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:70
 .card h2+.row.crow,.card .row.crow:first-of-type{margin-top:4px}
 .row.crow+.row.sub{margin-top:2px}
 .row>.chev{align-self:center;color:var(--faint);font-size:20px;padding:0 4px}
+.prog .pt{display:flex;align-items:baseline;gap:10px}.prog output{font-size:28px;font-weight:700;line-height:1.1}
+.prog input[type=range]{width:100%;height:40px;margin:2px 0;accent-color:var(--blue);cursor:pointer}
+.prog .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pin{flex:none;align-self:center;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--faint);display:inline-grid;place-items:center;transition:background .15s,color .15s}
 .pin svg{width:20px;height:20px}.pin:hover{color:var(--ink);background:rgba(255,255,255,.7)}
 .pin[aria-pressed="true"]{color:#fff;background:var(--blue)}
@@ -415,7 +418,11 @@ const EVK={meeting:'Meeting',followup:'Follow-up'};
 const days=k=>[0,1,2,3,4,5,6].map(i=>add(k,i));
 const logOf=(d,id)=>S.logs[d]?.[id];
 function frac(h,d){const l=logOf(d,h.id);if(!l)return 0;return h.target?Math.min((+l.amt||0)/h.target,1):(l.done?1:0)}
-const tfrac=t=>t.done?1:(t.subs?.length?t.subs.filter(s=>s.done).length/t.subs.length:0);
+const subFrac=t=>t.subs?.length?t.subs.filter(s=>s.done).length/t.subs.length:0;
+const tfrac=t=>t.done?1:Math.max(subFrac(t),t.pct||0);
+function pctBefore(t,d){const e=(t.pLog||[]).filter(x=>x.date<d).at(-1);return e?e.pct:(t.startPct||0)}
+function pctGain(t,d){const e=(t.pLog||[]).filter(x=>x.date===d).at(-1);return e?Math.max(0,e.pct-pctBefore(t,d)):0}
+function setPct(t,v,d){v=Math.max(0,Math.min(1,Math.round(v*20)/20));const prev=t.pct||0;t.pct=v;t.pLog=(t.pLog||[]).filter(x=>x.date!==d);if(v!==pctBefore(t,d))t.pLog.push({date:d,pct:v});t.pLog.sort((a,b)=>a.date.localeCompare(b.date));if(!t.pLog.length)delete t.pLog;return prev}
 const inWeek=(d,k)=>d>=k&&d<add(k,7);
 const fday=()=>view==='today'?cur:today();
 const focusOn=(d,cat)=>items(weekKey(d),cat).filter(i=>i.type==='task'&&i.focus===d);
@@ -429,7 +436,7 @@ function weekStats(k,cat){let tot=0,got=0;for(const i of items(k,cat)){if(i.type
 function pace(k){const t=today();if(t<k)return 0;if(t>=add(k,7))return 1;return(Math.round((pd(t)-pd(k))/864e5)+1)/7}
 function dayStats(d,cat){let due=0,got=0;for(const h of items(weekKey(d),cat).filter(i=>i.type==='habit')){if(h.freq==='daily'||logOf(d,h.id)){due++;got+=frac(h,d)}}return{due,got,pct:due?got/due:null}}
 const isShort=p=>p!=null&&(S.settings.red==='any'?p<0.999:p<S.settings.redPct/100);
-function hasLog(d){if(S.logs[d]&&Object.keys(S.logs[d]).length)return true;if(S.unplanned.some(u=>u.date===d))return true;for(const i of items(weekKey(d)))if(i.type==='task'&&(i.doneDate===d||i.subs?.some(s=>s.doneDate===d)||i.notes?.some(n=>n.date===d)))return true;return false}
+function hasLog(d){if(S.logs[d]&&Object.keys(S.logs[d]).length)return true;if(S.unplanned.some(u=>u.date===d))return true;for(const i of items(weekKey(d)))if(i.type==='task'&&(i.doneDate===d||i.pLog?.some(x=>x.date===d)||i.subs?.some(s=>s.doneDate===d)||i.notes?.some(n=>n.date===d)))return true;return false}
 function dayInfo(d){const k=weekKey(d),planned=items(k).length>0,st=dayStats(d),t=today(),past=d<t;const miss=planned&&past&&(!hasLog(d)||(st.due>0&&isShort(st.pct)));return{planned,st,miss,full:planned&&d<=t&&st.due>0&&st.pct>=0.999,future:d>t}}
 function weekLogged(h,k){return days(k).filter(d=>frac(h,d)>0).length}
 
@@ -521,7 +528,7 @@ function seed(){S=blank();S.sample=true;const k=weekKey(today()),w=ensureWeek(k)
   {id:uid(),type:'task',cat:'personal',title:'Website clean-up',focus:today(),subs:[sub('Audit every page',0),sub('Rewrite home page copy',n>2?2:null),sub('Fix the contact form')],notes:[]},
   {id:uid(),type:'task',cat:'personal',title:'Book dentist appointment',subs:[],notes:[],done:n>0,doneDate:n>0?add(k,1):undefined},
   inbox,
-  {id:uid(),type:'task',cat:'work',title:'Follow up on project plan',subs:[],notes:[{date:k,text:'Sent the first draft round for comments.'}]},
+  {id:uid(),type:'task',cat:'work',title:'Follow up on project plan',pct:.3,pLog:[{date:k,pct:.3}],subs:[],notes:[{date:k,text:'Sent the first draft round for comments.'}]},
   {id:uid(),type:'task',cat:'work',title:'Set up dev tools',subs:[sub('Install editor and extensions',0),sub('Configure linting'),sub('Clone the main repository',n>1?1:null)],notes:[]});
  const R=[10,10,6,10,12,8,10],E=[30,0,20,30,0,30,0],Wt=[1,1,0,1,1,1,1],I=[1,0,0,1,0,1,0];
  for(let i=0;i<=n;i++){const d=add(k,i),L=S.logs[d]={};const part=i===n;
@@ -544,8 +551,9 @@ const sampleBanner=()=>S.sample?`<div class="banner"><span>This is a sample week
 function doneCard(t){const k=weekKey(t),all=(S.weeks[k]?.items||[]).filter(i=>!i.dropped);
  const rows=[];for(const i of all){if(i.type==='task'){if(i.done&&i.doneDate===t)rows.push({x:i,title:i.title,cat:i.cat,kind:'Task'});else for(const s of i.subs||[])if(s.done&&s.doneDate===t)rows.push({x:s,title:s.title,cat:i.cat,kind:'Sub-task of '+i.title})}else if(i.type==='event'&&i.done&&i.doneDate===t)rows.push({x:i,title:i.title,cat:i.cat,kind:'Follow-up',c:i.color})}
  rows.sort((a,b)=>(a.x.doneAt||0)-(b.x.doneAt||0));
+ const moved=all.filter(i=>i.type==='task'&&!(i.done&&i.doneDate===t)&&pctGain(i,t)>0);
  const earlier=all.filter(i=>i.type==='task'&&i.done&&i.doneDate&&i.doneDate<t).length;
- return `<div class="card"><h2>Completed today <span class="mute small" style="font-weight:500">${rows.length||''}</span></h2>${rows.length?rows.map(r=>`<div class="row crow done-item" style="--c:${r.c||catColor(r.cat)}"><span class="okd" aria-hidden="true">${ICO.ok}</span><span class="nm"><span>${esc(r.title)}</span><span class="tags">${r.kind==='Follow-up'?tg('','Follow-up','',r.c):catTag(r.cat)}${r.kind.startsWith('Sub')?tg(ICO.list,esc(r.kind)):''}${tg(ICO.ok,'Done '+(r.x.doneAt?fmtClock(r.x.doneAt):'today'),'g')}</span></span></div>`).join(''):'<p class="mute small" style="margin:0 0 6px">Nothing finished yet today. Tasks and sub-tasks you mark done show up here with the time.</p>'}${earlier?`<p class="small mute" style="margin:8px 0 0">${earlier} more task${earlier>1?'s':''} done earlier this week.</p>`:''}</div>`}
+ return `<div class="card"><h2>Completed today <span class="mute small" style="font-weight:500">${rows.length?rows.length+' done':''}${moved.length?(rows.length?' · ':'')+moved.length+' moved':''}</span></h2>${rows.length?rows.map(r=>`<div class="row crow done-item" style="--c:${r.c||catColor(r.cat)}"><span class="okd" aria-hidden="true">${ICO.ok}</span><span class="nm"><span>${esc(r.title)}</span><span class="tags">${r.kind==='Follow-up'?tg('','Follow-up','',r.c):catTag(r.cat)}${r.kind.startsWith('Sub')?tg(ICO.list,esc(r.kind)):''}${tg(ICO.ok,'Done '+(r.x.doneAt?fmtClock(r.x.doneAt):'today'),'g')}</span></span></div>`).join(''):(moved.length?'':'<p class="mute small" style="margin:0 0 6px">Nothing finished yet today. Tasks and sub-tasks you mark done show up here with the time.</p>')}${moved.length?`<h3 class="small" style="margin:12px 0 2px">Moved forward today</h3>${moved.map(i=>`<div class="row crow" style="--c:${catColor(i.cat)}"><button class="nm" data-act="taskOpen" data-id="${i.id}"><span>${esc(i.title)}</span><span class="tags">${catTag(i.cat)}${tg(ICO.tgt,`+${P(pctGain(i,t))} today · now ${P(tfrac(i))}`,'','#3d78d6')}</span></button></div>`).join('')}`:''}${earlier?`<p class="small mute" style="margin:8px 0 0">${earlier} more task${earlier>1?'s':''} done earlier this week.</p>`:''}</div>`}
 function vDashboard(){const t=today(),k=weekKey(t),st=dayStats(t),its=items(k);
  if(!its.length)return head('Overview',fmt(t))+sampleBanner()+`<div class="card empty full"><h2 style="justify-content:center">Nothing planned for this week</h2><p>Add a few tasks and habits for each category, then log them on the Today tab.</p><button class="btn" data-act="go" data-v="plan">Plan this week</button></div>`;
  const habs=its.filter(i=>i.type==='habit'&&(i.freq==='daily'||logOf(t,i.id)));
@@ -573,7 +581,7 @@ function habitRow(h,d,k){const p=frac(h,d),l=logOf(d,h.id),past=d<today(),a=+(l?
  return `<div class="row crow ${p>=1?'done':''}" style="--c:${catColor(h.cat)}">${ck(p,'hab',`data-id="${h.id}"`,(p>=1?'Undo ':'Log ')+h.title,short?'short':'')}<button class="nm" data-act="habOpen" data-id="${h.id}"><span>${esc(h.title)}</span>${l?.note?`<span class="desc">${esc(l.note)}</span>`:''}<span class="tags">${tags}</span></button></div>`}
 function dateTag(t){if(t.done||(!t.due&&!t.start))return'';const td=today();if(t.due){const late=t.due<td,now=t.due===td;return tg(ICO.cal,`${late?'Overdue · ':now?'Due today':'Due '}${now?'':fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`,late?'r':'',late?'':now?'#b7791f':'')}return t.start>td?tg(ICO.cal,'Starts '+fmtD(t.start)):''}
 function taskTags(t){const n=t.subs?.length||0,dn=t.subs?.filter(s=>s.done).length||0;
- return catTag(t.cat)+resTag(t)+dateTag(t)+(n?tg(ICO.list,`${dn} of ${n}`):'')+(t.notes?.length?tg(ICO.note,`${t.notes.length} note${t.notes.length>1?'s':''}`):'')+(t.carried?tg(ICO.move,`Rolled over${t.carryCount>1?' ×'+t.carryCount:''}`):'')+(!t.done?statusTag(t):'')+(t.done?tg(ICO.ok,'Done '+doneWhen(t),'g'):'')}
+ return catTag(t.cat)+resTag(t)+dateTag(t)+(!t.done&&t.pct?tg(ICO.tgt,`${P(tfrac(t))} done`,'','#3d78d6'):'')+(n?tg(ICO.list,`${dn} of ${n}`):'')+(t.notes?.length?tg(ICO.note,`${t.notes.length} note${t.notes.length>1?'s':''}`):'')+(t.carried?tg(ICO.move,`Rolled over${t.carryCount>1?' ×'+t.carryCount:''}`):'')+(!t.done?statusTag(t):'')+(t.done?tg(ICO.ok,'Done '+doneWhen(t),'g'):'')}
 function taskRow(t,d){const p=tfrac(t),last=t.notes?.at(-1);
  let h=`<div class="row crow ${t.done?'done':''}" style="--c:${catColor(t.cat)}">${ck(p,'task',`data-id="${t.id}"`,(t.done?'Reopen ':'Mark done ')+t.title)}<button class="nm" data-act="taskOpen" data-id="${t.id}"><span>${esc(t.title)}</span>${!t.done&&t.status&&t.statusNote?`<span class="desc ${t.status==='blocked'?'red':''}">${t.status==='blocked'?'Blocked':'Impeded'}: ${esc(t.statusNote)}</span>`:t.desc&&!t.done?`<span class="desc">${esc(t.desc)}</span>`:last&&!t.done?`<span class="desc">${esc(last.text)}</span>`:''}<span class="tags">${taskTags(t)}</span></button>${d&&!t.done?pinBtn(t,d):''}</div>`;
  if(!t.done){for(const s of t.subs||[])h+=`<div class="row sub ${s.done?'done':''}">${ck(s.done?1:0,'sub',`data-id="${t.id}" data-s="${s.id}"`,(s.done?'Untick ':'Tick ')+s.title,'sm')}<button class="nm" data-act="taskOpen" data-id="${t.id}"><span>${esc(s.title)}</span></button></div>`;
@@ -740,9 +748,18 @@ function logSheet(id,d){const[,h]=findItem(id);if(!h)return'';const l=logOf(d,id
  <label class="f" for="f-note">Note (optional)</label><input class="t" id="f-note" name="note" maxlength="200" value="${esc(l.note||'')}" autocomplete="off">
  ${resFields(curRes(h))}
  <div class="btns"><button class="btn">Save</button>${logOf(d,id)?`<button type="button" class="btn ghost" data-act="logClear" data-id="${id}" data-d="${d}">Clear this day</button>`:''}</div></form>`}
+function pctShow(r){const v=Math.max(+r.dataset.minv||0,+r.value);r.value=v;const o=r.form.querySelector('output');if(o)o.textContent=v+'%';r.setAttribute('aria-valuetext',v+'%')}
+function progBlock(t){const p=tfrac(t),sf=subFrac(t),d=fday(),g=pctGain(t,d),bef=pctBefore(t,d);
+ return `<h3 class="small" style="margin:18px 0 6px">Progress</h3><form class="prog" data-form="pct" data-id="${t.id}" data-d="${d}">
+ <div class="pt"><output id="pct-out" for="f-pct">${P(p)}</output><span class="small mute">${g?`+${P(g)} ${dayWord(d)}`:bef?`${P(bef)} before ${dayWord(d)}`:'Slide or tap a step to update it'}</span></div>
+ <input type="range" id="f-pct" name="pct" min="0" max="100" step="5" value="${Math.round(p*100)}" aria-label="Task progress in percent" aria-valuetext="${P(p)}" data-minv="${Math.round(sf*100)}">
+ <div class="steps" role="group" aria-label="Quick steps">${[-10,10,25,50].map(v=>`<button type="button" class="btn ghost sm" data-act="pctStep" data-v="${v}">${v>0?'+':'−'}${Math.abs(v)}%</button>`).join('')}</div>
+ ${sf?`<p class="small mute" style="margin:6px 0 0">Sub-tasks put it at ${P(sf)} at least.</p>`:''}
+ <div class="btns" style="margin-top:8px"><button class="btn sm">Save progress</button></div></form>`}
 function taskSheet(id){const[k,t]=findItem(id);if(!t)return'';
  return `<h2 class="st" id="sheet-title">${esc(t.title)}</h2><p class="small mute" style="margin:0">${esc(catName(t.cat))} · week of ${fmtW(k)}${t.start?` · starts ${fmtD(t.start)}`:''}${t.due?` · due ${fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`:''}${t.done?' · done '+doneWhen(t):t.focus===fday()?' · on '+dayWord(fday())+"'s focus":''}</p>${t.desc?`<p style="margin:10px 0 0;white-space:pre-wrap">${esc(t.desc)}</p>`:''}
  ${t.done?'':`<h3 class="small" style="margin:18px 0 6px">Status</h3><div class="seg s3" role="group" aria-label="Task status">${[['','On track'],['impeded','Impeded'],['blocked','Blocked']].map(([v,l])=>`<button data-act="taskStatus" data-id="${t.id}" data-v="${v}" aria-pressed="${(t.status||'')===v}">${l}</button>`).join('')}</div>${t.status?`<form class="inline" data-form="statusNote" data-id="${t.id}"><input class="t" name="note" value="${esc(t.statusNote||'')}" placeholder="${t.status==='blocked'?'What is blocking it?':'What is slowing it down?'}" aria-label="Status note" autocomplete="off"><button class="btn sm">Save</button></form>`:''}`}
+ ${t.done?'':progBlock(t)}
  <h3 class="small" style="margin:18px 0 2px">Sub-tasks</h3>${(t.subs||[]).map(s=>`<div class="row ${s.done?'done':''}">${ck(s.done?1:0,'sub',`data-id="${t.id}" data-s="${s.id}"`,(s.done?'Untick ':'Tick ')+s.title,'sm')}<span class="nm"><span>${esc(s.title)}</span>${s.done&&s.doneDate?`<small>Done ${fmt(s.doneDate)}</small>`:''}</span><button class="icon" data-act="subDel" data-id="${t.id}" data-s="${s.id}" aria-label="Delete ${esc(s.title)}">×</button></div>`).join('')||'<p class="small mute" style="margin:4px 0">None yet.</p>'}
  <form class="inline" data-form="sub" data-id="${t.id}"><input class="t" name="title" placeholder="Add a sub-task" aria-label="New sub-task" required autocomplete="off"><button class="btn sm">Add</button></form>
  <form data-form="res" data-id="${t.id}" style="margin-top:6px">${resFields(curRes(t))}${(t.resLog||[]).filter(e=>e.title).length>1?`<p class="small mute" style="margin:6px 0 0">Earlier: ${(t.resLog||[]).filter(e=>e.title).slice(0,-1).map(e=>`${fmtD(e.date)} ${esc(e.title)}`).join(' · ')}</p>`:''}<button class="btn ghost sm" style="margin-top:8px">Save working on</button></form>
@@ -766,7 +783,8 @@ const A={
  step:(d,b)=>{const i=b.form.amt;i.value=Math.max(0,(+i.value||0)+ +d.v)},fill:(d,b)=>{b.form.amt.value=d.v},
  logDone:(d,b)=>{b.form.done.value=d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
  logClear:d=>{const L=S.logs[d.d];if(L){delete L[d.id];if(!Object.keys(L).length)delete S.logs[d.d]}closeSheet();commit()},
- task:d=>{const[,t]=findItem(d.id);markDone(t,!t.done,view==='today'?cur:today());commit();if(t.done)toast('Task done')},
+ task:d=>{const[,t]=findItem(d.id),dd=view==='today'?cur:today();markDone(t,!t.done,dd);if(!t.done&&t.pct>=1)setPct(t,Math.min(pctBefore(t,dd),.95),dd);commit();if(t.done)toast('Task done')},
+ pctStep:(d,b)=>{const r=b.form.pct;r.value=Math.max(+r.dataset.minv||0,Math.min(100,(+r.value||0)+ +d.v));pctShow(r)},
  focus:d=>{const[,t]=findItem(d.id);const on=t.focus===d.d;if(on)delete t.focus;else t.focus=d.d;commit();toast(on?'Removed from '+dayWord(d.d):'Added to '+dayWord(d.d))},
  focusMove:d=>{for(const t of items(weekKey(d.d)).filter(i=>i.type==='task'&&i.focus&&i.focus<d.d&&!i.done))t.focus=d.d;commit();toast('Added to '+dayWord(d.d))},
  focusClear:d=>{for(const t of items(weekKey(d.d)).filter(i=>i.type==='task'&&i.focus&&i.focus<d.d&&!i.done))delete t.focus;commit()},
@@ -805,7 +823,7 @@ const A={
   for(const i of items(k).filter(i=>i.type==='task'&&!i.done&&!i.carriedOut)){const c=choices[i.id];
    const note=(revNotes[i.id]||'').trim(),pct=tfrac(i);
    if(c==='keep'||c==='impeded'||c==='blocked'){i.carriedOut=true;i.outcome={status:c==='keep'?'rolled':c,note,pct};
-    nw.items.push({id:uid(),resLog:curRes(i)?[{...curRes(i),date:k}]:undefined,carryCount:(i.carryCount||0)+1,type:'task',cat:i.cat,title:i.title,subs:(i.subs||[]).map(x=>({id:uid(),title:x.title,done:!!x.done,doneDate:x.doneDate})),notes:note?[{date:nk,text:`${c==='blocked'?'Blocked':c==='impeded'?'Impeded':'Kept'}: ${note}`}]:[],carried:true,startPct:pct,status:c==='keep'?undefined:c,statusNote:c==='keep'?undefined:note,added:nk})}
+    nw.items.push({id:uid(),pct:i.pct?pct:undefined,resLog:curRes(i)?[{...curRes(i),date:k}]:undefined,carryCount:(i.carryCount||0)+1,type:'task',cat:i.cat,title:i.title,subs:(i.subs||[]).map(x=>({id:uid(),title:x.title,done:!!x.done,doneDate:x.doneDate})),notes:note?[{date:nk,text:`${c==='blocked'?'Blocked':c==='impeded'?'Impeded':'Kept'}: ${note}`}]:[],carried:true,startPct:pct,status:c==='keep'?undefined:c,statusNote:c==='keep'?undefined:note,added:nk})}
    else if(c==='drop'){i.dropped=true;i.outcome={status:'dropped',note,pct}}}
   for(const h of items(k).filter(i=>i.type==='habit'))if(!nw.items.some(x=>x.type==='habit'&&x.title===h.title&&x.cat===h.cat))nw.items.push({...h,id:uid(),resLog:curRes(h)?[{...curRes(h),date:k}]:undefined});
   w.reviewed=true;planK=nk;planMode='plan';choices={};revNotes={};commit();window.scrollTo(0,0);toast('Next week is ready')},
@@ -834,6 +852,7 @@ const F={
  log:(f,fd)=>{const d=f.dataset.d,id=f.dataset.id,[,h]=findItem(id),L=S.logs[d]||(S.logs[d]={}),note=fd.get('note').trim();setRes(h,fd.get('resTitle'),fd.get('resLink'),d);
   if(h.target){const a=parseFloat(fd.get('amt'));if(!(a>0)&&!note){delete L[id]}else L[id]={amt:a>0?a:0,note}}else{const dn=fd.get('done')==='1';if(!dn&&!note)delete L[id];else L[id]={done:dn,note}}
   if(!Object.keys(L).length)delete S.logs[d];closeSheet();commit()},
+ pct:(f,fd)=>{const[,t]=findItem(f.dataset.id),d=f.dataset.d,v=(+fd.get('pct')||0)/100;const before=tfrac(t);setPct(t,v,d);if(v>=1){markDone(t,true,d);closeSheet();commit();toast('Task done');return}commit();refreshSheet();const now=tfrac(t);toast(now>before?`Progress up to ${P(now)}`:`Progress set to ${P(now)}`)},
  sub:(f,fd)=>{const[,t]=findItem(f.dataset.id),v=fd.get('title').trim();if(!v)return;(t.subs=t.subs||[]).push({id:uid(),title:v,done:false});if(t.done){t.done=false;t.doneDate=undefined}if(f.dataset.close)closeSheet();commit();if(!f.dataset.close)setTimeout(()=>$('#panel [data-form=sub] input')?.focus(),20)},
  statusNote:(f,fd)=>{const[,t]=findItem(f.dataset.id);t.statusNote=fd.get('note').trim()||undefined;commit();toast('Status saved')},
  res:(f,fd)=>{const[,t]=findItem(f.dataset.id);setRes(t,fd.get('resTitle'),fd.get('resLink'),cur);commit();toast('Saved')},
@@ -846,7 +865,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#picker').hidden){closePicker();return}if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('label[data-act]')){e.preventDefault();$('#impfile').click()}
  if(e.key==='Tab'&&(!$('#sheet').hidden||!$('#picker').hidden)){const f=[...$(!$('#picker').hidden?'#pp':'#panel').querySelectorAll('button,input:not([type=hidden]),select,textarea,summary')].filter(x=>!x.disabled);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}});
 document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();F[f.dataset.form]?.(f,new FormData(f))});
-document.addEventListener('input',e=>{const t=e.target;if(t.name==='color'&&t.form)t.form.dataset.ctouch=1;if(t.dataset.input==='revNote')revNotes[t.dataset.id]=t.value});
+document.addEventListener('input',e=>{const t=e.target;if(t.name==='pct'&&t.type==='range')pctShow(t);if(t.name==='color'&&t.form)t.form.dataset.ctouch=1;if(t.dataset.input==='revNote')revNotes[t.dataset.id]=t.value});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!c)return;
  if(c==='catName'){const v=t.value.trim(),cat=S.cats.find(x=>x.id===t.dataset.id);if(v&&cat){cat.name=v;save();toast('Renamed')}else t.value=cat?.name||''}
  if(c==='redPct'){const v=Math.min(100,Math.max(1,parseInt(t.value)||80));S.settings.redPct=v;t.value=v;save();toast('Saved')}
