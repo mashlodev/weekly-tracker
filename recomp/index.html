@@ -137,6 +137,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .fg-prop path { stroke: var(--fig-prop); }
 .fg-prop.far rect { opacity: .55; }
 .fg-rope { stroke: var(--fig-prop); fill: none; stroke-linecap: round; }
+.fg-lm { stroke: var(--fig-prop); }
 .savewarn { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 12px 0 4px; padding: 10px 14px; border: 1.5px solid var(--danger); border-radius: 12px; font-size: var(--fs-sm); }
 .savewarn p { margin: 0; }
 .fg-hub { fill: var(--bg) !important; }
@@ -740,6 +741,10 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const W = (n) => [n, n, n, n];
   const BB = 'Back-to-back with the next arm exercise – keeps heart rate at 60–80% of max.';
   const CTRL = 'Control: 3-sec lowering · 2-sec squeeze at the top.';
+  const HIP_PREP = (n) => [
+    R('Mobility', 'Adductor Rock-Back', 'Adductors, hips', 'Mat', W(`${n}×8/side`), 'Slow · 0', 'On hands and knees with one leg out to the side, foot flat. Rock your hips back until you feel the inner thigh, then forward. Builds the range the Cossack squat needs.', { u: 1, fig: 'frog', home: 'rockBack' }),
+    R('Mobility', '90/90 Hip Switch', 'Hip rotation', 'Mat', W(`${n}×6/side`), 'Slow · 30s', 'Sit with both knees bent at 90°. Switch the knees side to side, hands off the floor if you can, chest tall.', { u: 1, fig: 'ninety', home: 'ninety' })
+  ];
 
   /* ---------- Bodyweight / no-equipment library (home mode) ---------- */
   const HOME = {
@@ -809,7 +814,11 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     standKick: { name: 'Standing Glute Kickback', fig: 'standKick' },
     donkeyKick: { name: 'Donkey Kick', fig: 'donkeyKick' },
     frogPump: { name: 'Frog Pump', fig: 'frogPump' },
-    bridgePulse: { name: 'Glute Bridge Pulses (knees pushing out)', fig: 'bridgePulse' }
+    bridgePulse: { name: 'Glute Bridge Pulses (knees pushing out)', fig: 'bridgePulse' },
+    ballBridge: { name: 'Pillow-Squeeze Glute Bridge Pulses', fig: 'bridgePulse' },
+    cossackShift: { name: 'Cossack Shift (hands on a chair)', fig: 'cossack' },
+    rockBack: { name: 'Adductor Rock-Back', fig: 'frog' },
+    ninety: { name: '90/90 Hip Switch', fig: 'ninety' }
   };
 
   /* ---------- Phases ---------- */
@@ -844,13 +853,14 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const P1 = [
     [ // MON
       { k: 'warmA' },
-      R('Power combo', 'A1. DB Goblet Squat (heavier)', 'Quads, glutes', 'Dumbbell', ['4 rds × 8', '4 rds × 8', '5 rds × 8', '5 rds × 8'], 'Controlled · 0', '', { fig: 'goblet', prop: 'db', home: 'bwSquat' }),
+      R('Power combo', 'A1. DB Goblet Squat (heavier)', 'Quads, glutes', 'Dumbbell', ['4 rds × 8', '4 rds × 8', '5 rds × 8', '5 rds × 8'], 'Controlled · 0', 'Dumbbells stop at 50 lb – weeks 3–4 move to the landmine squat so the load can keep climbing.', { fig: 'goblet', prop: 'db', home: 'bwSquat', swap: { name: 'Landmine Squat', equip: 'Barbell, landmine', fig: 'goblet', prop: 'lm', cue: 'Wedge one end of a barbell into a corner or landmine. Hold the other end at your chest, sit down between your heels and drive up through the whole foot. Log the plates you add to the bar end.' } }),
       R('Power combo', 'A2. Squat Jump', 'Glutes, quads, calves', 'Bodyweight', ['4 rds × 6', '4 rds × 6', '5 rds × 6', '5 rds × 6'], 'Explosive · 90s', 'Stick and hold the landing.', { fig: 'squatJump', home: 'squatJump' }),
       R('Strength', 'Barbell Hip Thrust', 'Glute max', 'Barbell, bench', ['4×12', '4×10', '4×8', '4×10'], '2-sec hold at top · 2 min', 'Add load whenever you hit the top of the range.', { fig: 'hipThrust', prop: 'bb', home: 'slHipThrust' }),
       R('Unilateral', 'Front-Foot-Elevated DB Split Squat', 'Glute max, quads, adductors', 'Dumbbells, plate/step', ['4×10/side', '4×8/side', '4×8/side', '4×10/side'], '3-1-1 · 60s/side', 'Front foot on a 5–10 cm plate: deeper range = more glute stretch. ' + CTRL, { u: 1, fig: 'splitSquatFFE', prop: 'db', home: 'ffeSplitSquat' }),
-      R('Unilateral', 'KB Goblet Cossack Squat', 'Adductors / inner thighs, glutes', 'Kettlebell', ['3×10/side', '3×12/side', '4×10/side', '4×12/side'], '3-1-1 · 60s', 'Hold the bell at the chest. ' + CTRL, { u: 1, fig: 'cossack', prop: 'kb', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
+      ...HIP_PREP(2),
+      R('Unilateral', 'Supported Cossack Squat (to a box)', 'Adductors / inner thighs, glutes', 'Bench or box, rack to hold', ['3×8/side', '3×8/side', '3×10/side', '3×10/side'], '3-1-1 · 60s', 'Hold a rack or post with one hand and sit to a bench or box only as deep as you can keep the heel down and the chest tall. Lower the box when that feels easy. ' + CTRL, { u: 1, fig: 'cossack', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
       R('Weak-link', 'Deficit Single-Leg Calf Raise', 'Calves, ankle stabilisers', 'Step, dumbbell', ['3×12/side', '3×15/side', '4×12/side', '4×12/side + DB'], '2-1-3 · 45s', 'Heel drops below the step for a full stretch.', { u: 1, fig: 'calfRaise', home: 'slCalfStep' }),
-      R('60-sec finisher', '60-sec Finisher: Side-Lying Adduction', 'Adductors / inner thighs', 'Mat, mini band', ['1×60 s', '1×60 s', '2×60 s', '2×60 s'], 'Steady, non-stop · 60s', 'One continuous 60-sec set per leg, steady pace – don’t stop.', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('60-sec finisher', '60-sec Finisher: Ball-Squeeze Glute Bridge Pulses', 'Adductors / inner thighs, glutes', 'Medicine ball', ['1×60 s', '1×60 s', '2×60 s', '2×60 s'], 'Steady, non-stop · 60s', 'Lie on your back with the ball between your knees. Lift into a bridge and pulse the squeeze for 60 s non-stop – inner thighs and glutes together.', { fig: 'bridgePulse', home: 'ballBridge' }),
       R('Core', 'Copenhagen Plank (long lever, foot on bench)', 'Adductors, obliques', 'Bench', ['3×15s/side', '3×20s/side', '3×25s/side', '3×30s/side'], 'Hold · 45s', 'Foot on the bench instead of the knee. Drop back to knee if needed.', { u: 1, fig: 'copenhagen', home: 'copenhagen' }),
       { k: 'cardio', p: 'A' }, { k: 'cool' }
     ],
@@ -873,7 +883,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Weak-link', 'Seated Straight-Leg Lift (2s hold)', 'Hip flexors (end range), quads', 'Mat', ['3×10/side', '3×12/side', '3×12/side', '3×15/side'], 'Lift & hold · 30s', '', { u: 1, fig: 'seatedLegLift', home: 'seatedLegLift' }),
       R('Weak-link', 'Banded Ankle 4-Way', 'Ankle stabilisers', 'Band', ['2×15 each way', '3×15 each way', '3×15 each way', '3×20 each way'], 'Controlled · 30s', '', { u: 1, fig: 'ankle4', home: 'ankle4' }),
       R('Weak-link', 'Single-Leg Balance + Reach (3 directions)', 'Ankle, glute med', 'Bodyweight', ['3×5 reaches/side', '3×6/side', '3×8/side', '3×8/side'], 'Slow · 30s', 'Reach the free foot forward, side and back without touching down.', { u: 1, fig: 'balanceReach', home: 'balanceReach' }),
-      R('Weak-link', 'Side-Lying Adduction (ankle band)', 'Adductors', 'Band', ['3×15/side', '3×15/side', '3×20/side', '3×20/side'], '2-1-2 · 30s', '', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('Weak-link', 'Cossack Shift (hands on a chair)', 'Adductors, hips', 'Chair', ['2×6/side', '2×8/side', '3×8/side', '3×8/side'], 'Hold 2s · 30s', 'Wide stance, hands on a chair in front. Shift slowly to one side, sitting into that hip while the other leg straightens, hold, then shift across. Go only as low as the heel stays down – this is your Cossack practice.', { u: 1, fig: 'cossack', home: 'cossackShift' }),
       R('Weak-link', 'Banded Fire Hydrant → Kickback', 'Glute med, glute max', 'Mini band', ['3×12/side', '3×15/side', '3×15/side', '3×20/side'], '2-1-2 · 30s', '', { u: 1, fig: 'hydrantKick', home: 'hydrantKick', swap: { name: 'Banded Quadruped Rainbow Kick', fig: 'rainbowKick', home: 'rainbowKick' } }),
       R('Core', 'Hollow Hold → Hollow Rocks', 'Core, hip flexors', 'Mat', ['3×20s + 8 rocks', '3×25s + 10', '3×30s + 10', '3×30s + 12'], '30s', '', { fig: 'hollow', home: 'hollow', extra: { name: 'Hollow Rocks', fig: 'hollowRock' } }),
       { k: 'cardio', p: 'C' }, { k: 'cool' }
@@ -883,7 +893,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Power combo', 'A1. Alternating KB Swing', 'Glutes, hamstrings, core', 'Kettlebell', ['4 rds × 10 total', '4 rds × 10 total', '5 rds × 10 total', '5 rds × 10 total'], 'Explosive · 0', 'Switch hands at the top of each rep.', { fig: 'swing', prop: 'kb', home: 'hipSnap' }),
       R('Power combo', 'A2. Split-Stance Jump (or switch lunge)', 'Glutes, quads, hip flexors, ankles', 'Bodyweight', ['4 rds × 4/side', '4 rds × 4/side', '5 rds × 4/side', '5 rds × 4/side'], 'Explosive · 90s', 'Use reverse lunge to knee drive if jumps bother the ankles.', { u: 1, fig: 'splitJump', home: 'splitJump' }),
       R('Strength', 'Barbell Deadlift (Thursday anchor)', 'Hamstrings, glute max, back', 'Barbell', ['4×6', '4×5', '4×5', '5×5'], '1-0-1 · 2–3 min', 'Add 2.5–5 kg each week when all reps are clean.', { fig: 'deadlift', prop: 'bb', home: 'goodMorning' }),
-      R('Unilateral', 'DB Single-Leg RDL (heavier)', 'Hamstrings, glutes, ankle', 'Dumbbell', ['4×10/side', '4×8/side', '4×8/side', '4×10/side'], '3-1-1 · 60s/side', CTRL, { u: 1, fig: 'slRdl', prop: 'db', home: 'slRdl' }),
+      R('Unilateral', 'DB B-Stance RDL (kickstand)', 'Hamstrings, glutes', 'Dumbbell', ['4×10/side', '4×8/side', '4×8/side', '4×10/side'], '3-1-1 · 60s/side', 'Back toes rest beside the front heel, with about 80% of your weight on the front leg. Same hamstring and glute work as a single-leg RDL, without the wobble. When it feels steady, lift the back toes for the last 2 reps. ' + CTRL, { u: 1, fig: 'bStance', prop: 'db', home: 'bStance' }),
       R('Unilateral', 'Deficit DB Reverse Lunge', 'Glute max, adductors', 'Dumbbells, plate', ['3×10/side', '3×12/side', '4×10/side', '4×12/side'], '3-1-1 · 60s/side', 'Stand on a plate and step back off it – deeper glute stretch. ' + CTRL, { u: 1, fig: 'reverseLunge', prop: 'db', home: 'reverseLungeStep' }),
       R('Accessory', 'Prone Banded Hamstring Curl', 'Hamstrings', 'Band', ['3×12', '4×12', '4×10', '4×10'], '2-1-3 · 45s', '', { fig: 'proneHamCurl', home: 'proneHamCurl', swap: { name: 'Sliding Hamstring Curl (towel on floor)', equip: 'Towel', fig: 'slidingCurl', home: 'slidingCurl' } }),
       R('Core', 'Lying Leg Raise', 'Lower abs, hip flexors', 'Mat or bench', ['3×10', '3×12', '3×12', '3×15'], 'Slow down · 45s', 'Hip-flexor strength + core.', { fig: 'legRaise', home: 'legRaise' }),
@@ -925,9 +935,10 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Power combo', 'A2. Lateral Bound to Stick', 'Glute med, adductors, ankles', 'Bodyweight', W('5 rds × 4/side'), 'Explosive · 90s', 'Hold each landing 2 sec on one leg.', { u: 1, fig: 'lateralBound', home: 'lateralBound' }),
       R('Strength', 'Barbell Hip Thrust (paused)', 'Glute max', 'Barbell, bench', ['4×10', '4×8', '4×6', '4×6 (top load)'], '3-sec hold at top · 2 min', 'Heaviest phase. Hold every top position 3 sec.', { fig: 'hipThrust', prop: 'bb', home: 'slHipThrust' }),
       R('Unilateral', 'DB Bulgarian Split Squat (1½ reps)', 'Glute max, quads', 'Dumbbells, bench', ['4×8/side', '4×6/side', '4×6/side', '4×6/side'], 'Down, half up, down, up = 1 · 75s/side', 'Glute-biased lean; the extra half rep keeps tension at the bottom. ' + CTRL, { u: 1, fig: 'bulgarian', prop: 'db', home: 'bulgarian' }),
-      R('Unilateral', 'KB Goblet Cossack Squat (paused)', 'Adductors, glutes', 'Kettlebell', ['4×10/side', '4×8/side', '4×8/side', '4×8/side'], '2-sec pause at bottom · 60s', CTRL, { u: 1, fig: 'cossack', prop: 'kb', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge (2-sec pause)', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
+      ...HIP_PREP(1),
+      R('Unilateral', 'KB Goblet Cossack Squat to a Box (paused)', 'Adductors, glutes', 'Kettlebell, bench or box', ['3×8/side', '4×8/side', '4×8/side', '4×8/side'], '2-sec pause at bottom · 60s', 'Hold the bell at the chest and sit to the box with a 2-sec pause. Try a lower box each week – you’re ready for the full version when you reach the lowest box with your heel down. ' + CTRL, { u: 1, fig: 'cossack', prop: 'kb', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge (2-sec pause)', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
       R('Weak-link', 'Weighted Single-Leg Calf Raise (deficit)', 'Calves, ankles', 'Dumbbell, step', ['3×12/side', '3×12/side', '4×10/side', '2×12/side'], '2-1-3 · 45s', '', { u: 1, fig: 'calfRaise', home: 'slCalfStep' }),
-      R('60-sec finisher', '60-sec Finisher: Side-Lying Adduction', 'Adductors / inner thighs', 'Mat, mini band', W('2×60 s'), 'Steady, non-stop · 60s', 'One continuous 60-sec set per leg, steady pace – don’t stop.', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('60-sec finisher', '60-sec Finisher: Ball-Squeeze Glute Bridge Pulses', 'Adductors / inner thighs, glutes', 'Medicine ball', W('2×60 s'), 'Steady, non-stop · 60s', 'Lie on your back with the ball between your knees. Lift into a bridge and pulse the squeeze for 60 s non-stop – inner thighs and glutes together.', { fig: 'bridgePulse', home: 'ballBridge' }),
       R('Core', 'Copenhagen Plank (long lever) + Leg Lift', 'Adductors, obliques', 'Bench', ['3×20s/side', '3×25s/side', '3×30s/side', '2×20s/side'], 'Hold · 45s', 'Add small bottom-leg lifts if holds feel easy.', { u: 1, fig: 'copenhagen', home: 'copenhagen' }),
       { k: 'cardio', p: 'A' }, { k: 'cool' }
     ],
@@ -950,7 +961,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Weak-link', 'Seated Pike Lift-Offs', 'Hip flexors + hamstring flexibility', 'Mat', ['3×8', '3×10', '3×12', '2×8'], 'Lift & hold 1s · 30s', 'Sit with legs straight, hands beside knees, lift both heels. Great for flexibility.', { fig: 'pikeLift', home: 'pikeLift' }),
       R('Weak-link', 'Single-Leg Hop & Stick', 'Ankle stability, glutes', 'Bodyweight', ['3×5/side', '3×6/side', '3×8/side', '2×5/side'], 'Hop, hold 2s · 45s', 'Small forward hops; land and freeze on one leg.', { u: 1, fig: 'hopStick', home: 'hopStick' }),
       R('Weak-link', 'Banded Ankle 4-Way (heavier band)', 'Ankle stabilisers', 'Band', ['3×15 each way', '3×15 each way', '3×20 each way', '2×15 each way'], 'Controlled · 30s', '', { u: 1, fig: 'ankle4', home: 'ankle4' }),
-      R('Weak-link', 'Side-Lying Adduction (ankle band, 2s hold)', 'Adductors', 'Band', ['3×15/side', '3×15/side', '3×20/side', '2×15/side'], 'Hold 2s · 30s', '', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('Weak-link', 'Cossack Shift (3-sec hold, lighter hand support)', 'Adductors, hips', 'Chair', ['3×6/side', '3×8/side', '3×8/side', '2×8/side'], 'Hold 3s · 30s', 'Wide stance, hands on a chair in front. Shift slowly to one side, sitting into that hip while the other leg straightens, hold, then shift across. Go only as low as the heel stays down – this is your Cossack practice. Use your hands less each week.', { u: 1, fig: 'cossack', home: 'cossackShift' }),
       R('Weak-link', 'Banded Side-Lying Abduction + Clam', 'Glute med', 'Mini band', ['3×15/side', '3×20/side', '3×20/side', '2×15/side'], '2-1-2 · 30s', '', { u: 1, fig: 'sideAbduction', home: 'sideAbduction', swap: { name: 'Side Plank Clam (mini band)', fig: 'sidePlankClam', home: 'sidePlankClam' } }),
       R('Core', 'Hollow Rocks + Bird Dog', 'Core', 'Mat', ['3×12 + 8/side', '3×15 + 10/side', '3×15 + 10/side', '2×10 + 8/side'], '30s', '', { fig: 'hollowRock', home: 'hollowBird', extra: { name: 'Bird Dog', fig: 'birdDog' } }),
       { k: 'cardio', p: 'C' }, { k: 'cool' }
@@ -985,7 +996,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       { k: 'swing' },
       R('Power combo', 'A1. Single-Arm KB Clean', 'Glutes, upper back', 'Kettlebell', W('5 rds × 5/side'), 'Explosive · 0', 'Same-hand complex, then switch.', { u: 1, fig: 'clean', prop: 'kb', home: 'skater' }),
       R('Power combo', 'A2. KB Front-Rack Reverse Lunge', 'Glutes, quads', 'Kettlebell', W('5 rds × 5/side'), 'Controlled · 90s', '', { u: 1, fig: 'reverseLunge', prop: 'kb', home: 'reverseLunge' }),
-      R('Glute circuit', 'C1. KB Single-Leg RDL', 'Hamstrings, glute med', 'Kettlebell', ['4×10/side', '4×8/side', '4×8/side', '4×8/side'], '3-1-1 · 0', CTRL, { u: 1, fig: 'slRdl', prop: 'kb', home: 'slRdl' }),
+      R('Glute circuit', 'C1. B-Stance KB RDL (3-sec lower)', 'Hamstrings, glute med', 'Kettlebell', ['4×10/side', '4×8/side', '4×8/side', '4×8/side'], '3-1-1 · 0', 'Back toes rest beside the front heel, with about 80% of your weight on the front leg. Same hamstring and glute work as a single-leg RDL, without the wobble. When it feels steady, lift the back toes for the last 2 reps. ' + CTRL, { u: 1, fig: 'bStance', prop: 'kb', home: 'bStance' }),
       R('Glute circuit', 'C2. Banded Single-Leg Glute Bridge (hold)', 'Glute max', 'Mini band', ['4×10/side', '4×8/side', '4×8/side', '4×8/side'], '1-3-1 · 0', CTRL, { u: 1, fig: 'slBridge', home: 'slBridge', swap: { name: 'Single-Leg Hip Thrust (shoulders on bench, 3-sec hold)', equip: 'Mini band, bench', fig: 'slHipThrust', home: 'slHipThrust' } }),
       R('Glute circuit', 'C3. Banded Frog Pump', 'Glute max', 'Mini band', ['4×12', '4×10', '4×10', '4×10'], 'Fast · 60s', 'Control: 2-sec squeeze at the top.', { fig: 'frogPump', home: 'frogPump' }),
       R('60-sec finisher', '60-sec Finisher: Banded Glute Bridge Pulses', 'Glute max', 'Mini band', W('2×60 s'), 'Steady, non-stop · 60s', 'Small, fast pulses at the top of a bridge, knees pushing out. Last glute hit of the week.', { fig: 'bridgePulse', home: 'bridgePulse' }),
@@ -999,13 +1010,14 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const P3 = [
     [ // MON
       { k: 'warmA' },
-      R('Power combo', 'A1. DB Goblet Squat (heavier)', 'Quads, glutes', 'Dumbbell', ['4 rds × 8', '5 rds × 8', '5 rds × 8', '3 rds × 8'], 'Controlled · 0', '', { fig: 'goblet', prop: 'db', home: 'bwSquat' }),
+      R('Power combo', 'A1. Landmine Squat', 'Quads, glutes', 'Barbell, landmine', ['4 rds × 8', '5 rds × 8', '5 rds × 8', '3 rds × 8'], 'Controlled · 0', 'Wedge one end of a barbell into a corner or landmine. Hold the other end at your chest, sit down between your heels and drive up through the whole foot. Log the plates you add to the bar end.', { fig: 'goblet', prop: 'lm', home: 'bwSquat' }),
       R('Power combo', 'A2. Squat Jump', 'Glutes, quads, calves', 'Bodyweight', ['4 rds × 6', '5 rds × 6', '5 rds × 6', '3 rds × 6'], 'Explosive · 90s', 'Stick and hold the landing.', { fig: 'squatJump', home: 'squatJump' }),
       R('Strength', 'Barbell Hip Thrust', 'Glute max', 'Barbell, bench', ['4×12', '4×10', '4×8', '2×8' + D], '2-sec hold at top · 2 min', 'Heavier than Phase 1 – add load whenever you hit the top of the range.', { fig: 'hipThrust', prop: 'bb', home: 'slHipThrust' }),
       R('Unilateral', 'Front-Foot-Elevated DB Split Squat', 'Glute max, quads, adductors', 'Dumbbells, plate/step', ['4×10/side', '4×8/side', '4×8/side', '2×8/side' + D], '3-1-1 · 60s/side', 'Front foot on a 5–10 cm plate: deeper range = more glute stretch. ' + CTRL, { u: 1, fig: 'splitSquatFFE', prop: 'db', home: 'ffeSplitSquat' }),
-      R('Unilateral', 'KB Goblet Cossack Squat', 'Adductors / inner thighs, glutes', 'Kettlebell', ['4×10/side', '4×12/side', '4×10/side', '2×10/side' + D], '3-1-1 · 60s', 'Hold the bell at the chest. ' + CTRL, { u: 1, fig: 'cossack', prop: 'kb', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
+      ...HIP_PREP(1),
+      R('Unilateral', 'KB Goblet Cossack Squat', 'Adductors / inner thighs, glutes', 'Kettlebell', ['4×10/side', '4×12/side', '4×10/side', '2×10/side' + D], '3-1-1 · 60s', 'Hold the bell at the chest. Not at full depth yet? Keep the Phase 2 box – depth comes before load. ' + CTRL, { u: 1, fig: 'cossack', prop: 'kb', home: 'cossack', swap: { name: 'DB Goblet Lateral Lunge', equip: 'Dumbbell', fig: 'lateralLunge', home: 'lateralLunge' } }),
       R('Weak-link', 'Deficit Single-Leg Calf Raise', 'Calves, ankle stabilisers', 'Step, dumbbell', ['3×12/side', '3×15/side', '4×12/side', '2×12/side' + D], '2-1-3 · 45s', 'Heel drops below the step for a full stretch.', { u: 1, fig: 'calfRaise', home: 'slCalfStep' }),
-      R('60-sec finisher', '60-sec Finisher: Side-Lying Adduction', 'Adductors / inner thighs', 'Mat, mini band', ['2×60 s', '2×60 s', '2×60 s', '1×60 s' + D], 'Steady, non-stop · 60s', 'One continuous 60-sec set per leg, steady pace – don’t stop.', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('60-sec finisher', '60-sec Finisher: Ball-Squeeze Glute Bridge Pulses', 'Adductors / inner thighs, glutes', 'Medicine ball', ['2×60 s', '2×60 s', '2×60 s', '1×60 s' + D], 'Steady, non-stop · 60s', 'Lie on your back with the ball between your knees. Lift into a bridge and pulse the squeeze for 60 s non-stop – inner thighs and glutes together.', { fig: 'bridgePulse', home: 'ballBridge' }),
       R('Core', 'Copenhagen Plank (long lever, foot on bench)', 'Adductors, obliques', 'Bench', ['3×15s/side', '3×20s/side', '3×25s/side', '2×15s/side' + D], 'Hold · 45s', 'Foot on the bench instead of the knee. Drop back to knee if needed.', { u: 1, fig: 'copenhagen', home: 'copenhagen' }),
       { k: 'cardio', p: 'A' }, { k: 'cool' }
     ],
@@ -1028,7 +1040,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Weak-link', 'Seated Straight-Leg Lift (2s hold)', 'Hip flexors (end range), quads', 'Mat', ['3×10/side', '3×12/side', '3×12/side', '2×10/side' + D], 'Lift & hold · 30s', '', { u: 1, fig: 'seatedLegLift', home: 'seatedLegLift' }),
       R('Weak-link', 'Banded Ankle 4-Way', 'Ankle stabilisers', 'Band', ['2×15 each way', '3×15 each way', '3×15 each way', '2×15 each way' + D], 'Controlled · 30s', '', { u: 1, fig: 'ankle4', home: 'ankle4' }),
       R('Weak-link', 'Single-Leg Balance + Reach (3 directions)', 'Ankle, glute med', 'Bodyweight', ['3×5 reaches/side', '3×6/side', '3×8/side', '2×5 reaches/side' + D], 'Slow · 30s', 'Reach the free foot forward, side and back without touching down.', { u: 1, fig: 'balanceReach', home: 'balanceReach' }),
-      R('Weak-link', 'Side-Lying Adduction (ankle band)', 'Adductors', 'Band', ['3×15/side', '3×15/side', '3×20/side', '2×15/side' + D], '2-1-2 · 30s', '', { u: 1, fig: 'sideAdduction', home: 'sideAdduction' }),
+      R('Weak-link', 'Cossack Shift (hands on a chair)', 'Adductors, hips', 'Chair', ['3×8/side', '3×8/side', '3×10/side', '2×8/side' + D], 'Hold 2s · 30s', 'Wide stance, hands on a chair in front. Shift slowly to one side, sitting into that hip while the other leg straightens, hold, then shift across. Go only as low as the heel stays down – this is your Cossack practice.', { u: 1, fig: 'cossack', home: 'cossackShift' }),
       R('Weak-link', 'Banded Quadruped Rainbow Kick', 'Glute med, glute max', 'Mini band', ['3×12/side', '3×15/side', '3×15/side', '2×12/side' + D], '2-1-2 · 30s', '', { u: 1, fig: 'rainbowKick', home: 'rainbowKick', swap: { name: 'Banded Fire Hydrant → Kickback', fig: 'hydrantKick', home: 'hydrantKick' } }),
       R('Core', 'Hollow Hold → Hollow Rocks', 'Core, hip flexors', 'Mat', ['3×20s + 8 rocks', '3×25s + 10', '3×30s + 10', '2×20s + 8 rocks' + D], '30s', '', { fig: 'hollow', home: 'hollow', extra: { name: 'Hollow Rocks', fig: 'hollowRock' } }),
       { k: 'cardio', p: 'C' }, { k: 'cool' }
@@ -1038,7 +1050,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       R('Power combo', 'A1. Alternating KB Swing', 'Glutes, hamstrings, core', 'Kettlebell', ['4 rds × 10 total', '5 rds × 10 total', '5 rds × 10 total', '3 rds × 10 total'], 'Explosive · 0', 'Switch hands at the top of each rep.', { fig: 'swing', prop: 'kb', home: 'hipSnap' }),
       R('Power combo', 'A2. Split-Stance Jump (or switch lunge)', 'Glutes, quads, hip flexors, ankles', 'Bodyweight', ['4 rds × 4/side', '5 rds × 4/side', '5 rds × 4/side', '3 rds × 4/side'], 'Explosive · 90s', 'Use reverse lunge to knee drive if jumps bother the ankles.', { u: 1, fig: 'splitJump', home: 'splitJump' }),
       R('Strength', 'Barbell Deadlift (Thursday anchor)', 'Hamstrings, glute max, back', 'Barbell', ['4×6', '4×5', '4×5', '2×6' + D], '1-0-1 · 2–3 min', 'Add 2.5–5 kg each week when all reps are clean.', { fig: 'deadlift', prop: 'bb', home: 'goodMorning' }),
-      R('Unilateral', 'DB Single-Leg RDL (heavier)', 'Hamstrings, glutes, ankle', 'Dumbbell', ['4×10/side', '4×8/side', '4×8/side', '2×8/side' + D], '3-1-1 · 60s/side', CTRL, { u: 1, fig: 'slRdl', prop: 'db', home: 'slRdl' }),
+      R('Unilateral', 'DB B-Stance RDL (kickstand)', 'Hamstrings, glutes', 'Dumbbell', ['4×10/side', '4×8/side', '4×8/side', '2×8/side' + D], '3-1-1 · 60s/side', 'Back toes rest beside the front heel, with about 80% of your weight on the front leg. Same hamstring and glute work as a single-leg RDL, without the wobble. When it feels steady, lift the back toes for the last 2 reps. ' + CTRL, { u: 1, fig: 'bStance', prop: 'db', home: 'bStance' }),
       R('Unilateral', 'Deficit DB Reverse Lunge', 'Glute max, adductors', 'Dumbbells, plate', ['4×10/side', '4×12/side', '4×10/side', '2×10/side' + D], '3-1-1 · 60s/side', 'Stand on a plate and step back off it – deeper glute stretch. ' + CTRL, { u: 1, fig: 'reverseLunge', prop: 'db', home: 'reverseLungeStep' }),
       R('Accessory', 'Sliding Hamstring Curl (towel on floor)', 'Hamstrings', 'Towel', ['4×12', '4×12 + drop set', '4×10 + drop set', '2×12' + D], '2-1-3 · 45s', '', { fig: 'slidingCurl', home: 'slidingCurl', swap: { name: 'Prone Banded Hamstring Curl', equip: 'Band', fig: 'proneHamCurl', home: 'proneHamCurl' } }),
       R('Core', 'Lying Leg Raise', 'Lower abs, hip flexors', 'Mat or bench', ['3×10', '3×12', '3×12', '2×10' + D], 'Slow down · 45s', 'Hip-flexor strength + core.', { fig: 'legRaise', home: 'legRaise' }),
@@ -1198,10 +1210,18 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     ['Pain vs effort', 'Burn is fine. Sharp or joint pain (ankles, shoulders) → stop and use the easier option.']
   ];
 
+  const KB_MAX = 16;
+  const KB_NEXT = { 'A1. KB Deadlift High Pull': 'Barbell High Pull (from the hang)', 'A1. Alternating KB Swing': 'DB Swing (one 40–50 lb dumbbell)', 'A1. Heavy KB Swing': 'DB Swing (one 50 lb dumbbell)', 'A1. Single-Arm KB Clean': 'Single-Arm DB Clean (heavier dumbbell)', 'A2. KB Front-Rack Squat': 'Landmine Squat', 'A2. KB Front-Rack Reverse Lunge': 'Landmine Reverse Lunge', 'C1. B-Stance KB RDL': 'DB B-Stance RDL (up to 50 lb)', 'C1. B-Stance KB RDL (3-sec lower)': 'DB B-Stance RDL (up to 50 lb)', 'KB Goblet Cossack Squat to a Box (paused)': 'the same move holding a heavier dumbbell', 'KB Goblet Cossack Squat': 'DB Goblet Cossack Squat (up to 50 lb)' };
+  for (const P of [P1, P2, P3]) for (const day of P) for (const r of day) {
+    if (!r.name || r.prop !== 'kb') continue;
+    r.next = KB_NEXT[r.name] || 'the dumbbell version';
+    r.cue = (r.cue ? r.cue + ' ' : '') + `Gym bells stop at ${KB_MAX} kg: once ${KB_MAX} kg feels easy, add 2 reps a set; after 4 extra reps, switch to ${r.next}.`;
+  }
+
   const MEASURES = ['Waist', 'Hips', 'Glutes', 'Thigh', 'Arm', 'Knee-wall L/R', 'Hip-flexor hold L/R', 'Balance (s)', 'Sit & reach'];
 
   const DATA = {
-    HOME, PHASES, DAY_META, PROGRAM: [P1, P2, P3], SWING, SWING_CUE, CARDIO,
+    HOME, PHASES, DAY_META, PROGRAM: [P1, P2, P3], KB_MAX, SWING, SWING_CUE, CARDIO,
     PRIMER, WARM_A, WARM_B, COOLDOWN, PURSUIT, TESTS, RULES, MEASURES
   };
 
@@ -1410,7 +1430,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
           out.push(work({
             title: info.name, gymName: info.gymName, tag: info.tag, block: row.block, fig: info.fig, prop: info.prop,
             muscles: row.muscles, equip: info.equip, tempo: rs.tempo,
-            cue: rowCue(row, mode), notes: rx.notes, swapped: info.swapped,
+            cue: rowCue(info.swapped && row.swap.cue ? Object.assign({}, row, { cue: row.swap.cue }) : row, mode), notes: rx.notes, swapped: info.swapped,
             sets: { i: r + 1, n: rx.sets, rounds: rx.rounds }, side,
             reps: rx.reps, sec: rx.seconds, repsLabel: label
           }));
@@ -2575,6 +2595,9 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       out.push({ t: 'bb', p: P(p) });
     } else if (kind === 'mb') {
       out.push({ t: 'mb', p: P(mul(add(j.haN, j.haF), 0.5)) });
+    } else if (kind === 'lm') {
+      const hd = mul(add(j.haN, j.haF), 0.5);
+      out.push({ t: 'lm', a: P(hd), b: P([hd[0] + 120, 2]) });
     } else if (kind === 'rope') {
       // side view: one loop from the hands, behind the body, under the feet and back up in front
       const hd = mul(add(j.haN, j.haF), 0.5);
@@ -2841,6 +2864,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       else if (p.t === 'db') s += `<g class="fg-prop${p.far ? ' far' : ''}" transform="translate(${f1(p.p[0])} ${f1(p.p[1])})"><rect x="-9" y="-2.5" width="18" height="5" rx="2"/><rect x="-11" y="-6" width="5" height="12" rx="1.5"/><rect x="6" y="-6" width="5" height="12" rx="1.5"/></g>`;
       else if (p.t === 'kb') s += `<g class="fg-prop" transform="translate(${f1(p.p[0])} ${f1(p.p[1])})"><path d="M-5 -6 Q0 -14 5 -6" fill="none" stroke-width="3"/><circle cx="0" cy="2" r="8"/></g>`;
       else if (p.t === 'mb') s += `<g class="fg-prop fg-mb" transform="translate(${f1(p.p[0])} ${f1(p.p[1])})"><circle r="9"/></g>`;
+      else if (p.t === 'lm') s += `<line class="fg-lm" x1="${f1(p.a[0])}" y1="${f1(p.a[1])}" x2="${f1(p.b[0])}" y2="${f1(p.b[1])}" stroke-width="5" stroke-linecap="round"/>`;
       else if (p.t === 'rope') s += `<path class="fg-rope" d="M${p.pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).reduce((d, q, k) => d + (k === 1 || k === 4 ? 'C' : ' ') + q)} ${f1(p.pts[0][0])} ${f1(p.pts[0][1])}" fill="none" stroke-width="2"/>`;
       else if (p.t === 'bb') s += `<g class="fg-prop" transform="translate(${f1(p.p[0])} ${f1(p.p[1])})"><circle r="15"/><circle class="fg-hub" r="3"/></g>`;
     }
@@ -2931,6 +2955,26 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const dropItem = (s) => ({ id: `drop-${s.ex}`, level: 'fix', title: `${s.ex} fell from ${wt(s.a)} to ${s.to ? wt(s.b) : 'no weight'}`, body: s.to ? 'If the weight really went down, take a lighter week on purpose. If it’s a typing slip, fix the set in Log.' : 'Looks like the weight wasn’t entered. Fix the set in Log so your progress chart stays true.', action: { label: 'Open log', tab: 'log' } });
   const winOf = (w) => ({ ex: w.ex, text: w.to.top > w.from.top ? `${w.ex} up to ${wt(w.to)}` : `${w.ex}: ${w.to.reps} reps at ${wt(w.to)}` });
 
+  // Kettlebells stop at D.KB_MAX. At the top bell: +2 reps a set each session; after +4 reps, switch exercise.
+  const bare = (n) => String(n || '').replace(/^[A-C]\d\.\s*/, '');
+  function nextFor(ex) {
+    for (const P of D.PROGRAM) for (const day of P) for (const r of day) if (r.name && r.next && bare(r.name) === ex) return r.next;
+    return null;
+  }
+  function capNotes(hist, onlyKeys) {
+    const max = D.KB_MAX || 16, out = [];
+    for (const [ex, runs] of Object.entries(hist)) {
+      const b = runs.at(-1);
+      if (!b || b.unit !== 'kg' || b.raw < max || (onlyKeys && !onlyKeys.has(b.key))) continue;
+      const first = runs.find((r) => r.unit === 'kg' && r.raw >= max);
+      const next = nextFor(ex) || 'the dumbbell or barbell version';
+      const added = b.reps - first.reps;
+      out.push({ id: `cap-${ex}`, level: 'push', title: `${ex}: at the heaviest bell (${max} kg)`, date: b.date,
+        body: added >= 4 ? `You’ve added ${added} reps at ${max} kg. Switch to ${next} next session.` : `Add 2 reps per set next time (aim for ${b.reps + 2}). Once you’re at ${first.reps + 4}, switch to ${next}.` });
+    }
+    return out.sort((x, y) => (x.date < y.date ? 1 : -1));
+  }
+
   function effortItem(sessions) {
     const sets = sessions.flatMap((s) => s.sets || []);
     if (sets.length < 10) return null;
@@ -2980,9 +3024,13 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     const recent = Object.values(log).filter((s) => s && s.date && s.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
     const eff = effortItem(recent);
     if (eff) items.push(eff);
-    const notes = liftNotes(history(log));
+    const hist = history(log);
+    const notes = liftNotes(hist);
+    const caps = capNotes(hist);
+    const capped = new Set(caps.map((c) => c.id.slice(4)));
     notes.drops.slice(0, 2).forEach((s) => items.push(dropItem(s)));
-    notes.stalls.slice(0, 2).forEach((s) => items.push(stallItem(s)));
+    caps.slice(0, 2).forEach((c) => items.push(c));
+    notes.stalls.filter((s) => !capped.has(s.ex)).slice(0, 2).forEach((s) => items.push(stallItem(s)));
 
     // 3. Fuel: weigh-ins, food, and whether the target matches how often you train.
     const fuel = S.fuel || {};
@@ -3029,13 +3077,17 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     if (planned.length && logged / planned.length < 0.7) items.push({ id: 'partial', level: 'fix', title: `${logged} of ${planned.length} sets logged`, body: [skipped.length ? `Skipped: ${list(skipped)}.` : '', short.length ? `Cut short: ${list(short.map((x) => `${x.ex} (${x.got} of ${x.want})`))}.` : '', skipped.length || short.length ? 'If time is short, do these first next time.' : 'Finish every set next time, or log the ones you did.'].filter(Boolean).join(' ') });
     const eff = effortItem([entry]);
     if (eff) items.push(eff);
-    const notes = liftNotes(history(S.log), new Set([key]));
+    const hist = history(S.log);
+    const notes = liftNotes(hist, new Set([key]));
+    const caps = capNotes(hist, new Set([key]));
+    const capped = new Set(caps.map((c) => c.id.slice(4)));
     notes.drops.forEach((s) => items.push(dropItem(s)));
-    notes.stalls.slice(0, 2).forEach((s) => items.push(stallItem(s)));
+    caps.forEach((c) => items.push(c));
+    notes.stalls.filter((s) => !capped.has(s.ex)).slice(0, 2).forEach((s) => items.push(stallItem(s)));
     return { planned: planned.length, logged, skipped, short, items, wins: notes.wins.slice(0, 4).map(winOf) };
   }
 
-  const COACH = { review, sessionReview, history, liftNotes, slot };
+  const COACH = { review, sessionReview, history, liftNotes, slot, capNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = COACH;
   else root.RC_COACH = COACH;
 })(typeof self !== 'undefined' ? self : this);
