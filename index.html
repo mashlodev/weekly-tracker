@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -23,7 +23,7 @@
    Reference pass 2026-12-07 (Angel's 5 images): cool grey ground, blue for today/progress, green for done checks, yellow for notices, pastel category rows with an inner bar, dark day strip. */
 :root{color-scheme:light;--bg:#eef0f5;--card:#fff;--ink:#16171b;--mute:#71737c;--faint:#a5a8b2;--rule:#eceef3;--soft:#f3f4f8;--hover:#e7e9f0;--red:#e0464f;--blue:#4c7cf3;--blue-soft:#e8eefe;--green:#2fbf85;--green-ink:#1d8a5c;--yellow:#f8c91a;--yellow-soft:#fdf1bf;--r:24px;--ring:0 0 0 1px rgba(22,24,40,.035);--lift:0 2px 4px rgba(22,24,40,.03),0 10px 28px rgba(22,24,40,.06)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 "Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -176,9 +176,9 @@ details.more[open] summary::after{transform:rotate(225deg) translate(-2px,0)}
 .pf{display:grid;gap:4px}.pl{font-size:12px;color:var(--mute);font-weight:600}
 .pb{min-height:40px;border:0;border-radius:14px;background:var(--soft);padding:0 12px;text-align:left;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
 .pb span{overflow:hidden;text-overflow:ellipsis}.pb.empty{color:var(--faint)}.pb:hover{background:var(--hover)}
-.picker{position:fixed;inset:0;z-index:12;background:rgba(17,17,19,.28);display:flex;align-items:flex-end;justify-content:center}
+.picker{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:12;background:rgba(17,17,19,.28);display:flex;align-items:flex-end;justify-content:center}
 .picker[hidden]{display:none}
-.pp{background:var(--card);width:100%;max-width:400px;border-radius:26px 26px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 20px 50px rgba(20,24,40,.18);animation:up .2s ease-out;max-height:94dvh;overflow:auto}
+.pp{background:var(--card);width:100%;max-width:400px;border-radius:26px 26px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 20px 50px rgba(20,24,40,.18);animation:up .2s ease-out;max-height:min(94dvh,calc(var(--vvh,100dvh) - 8px));overflow:auto;overscroll-behavior:contain}
 @media(min-width:560px){.picker{align-items:center}.pp{border-radius:26px}}
 .pt{font-size:17px;font-weight:700;text-align:center;margin:0 0 12px}
 .pchips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -288,9 +288,9 @@ form[data-type=task] .ot,form[data-type=habit] .oh,form[data-type=meeting] .oe,f
 .tab:hover{color:var(--ink)}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current=page]{color:var(--ink);font-weight:600}.tab[aria-current=page] svg{stroke-width:2.3}
-.sheet{position:fixed;inset:0;background:rgba(17,17,19,.32);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s ease-out}
+.sheet{position:fixed;inset:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);background:rgba(17,17,19,.32);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s ease-out}
 .sheet[hidden]{display:none}
-.panel{background:var(--card);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1);position:relative;box-shadow:0 -8px 30px rgba(17,17,19,.12)}
+.panel{background:var(--card);width:100%;max-width:560px;max-height:92vh;max-height:min(92dvh,calc(var(--vvh,100dvh) - 12px));overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1);position:relative;box-shadow:0 -8px 30px rgba(17,17,19,.12)}
 .panel .x{position:absolute;right:12px;top:12px}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 @keyframes fade{from{opacity:0}}
@@ -681,15 +681,23 @@ function masonry(){const el=$('#view'),n=ncols();el.dataset.view=view;
   group.forEach((card,i)=>{const c=i<m?cols[i]:cols.reduce((a,b)=>a.offsetHeight<=b.offsetHeight?a:b);c.appendChild(card)});group=[]};
  for(const k of [...el.children]){if(k.classList.contains('card')&&(!k.classList.contains('full')||(n>2&&!k.classList.contains('empty'))))group.push(k);else flush()}flush()}
 let lastN=ncols();addEventListener('resize',()=>{if(ncols()!==lastN){lastN=ncols();render()}});
-function render(){const el=$('#view'),y=scrollY;el.innerHTML=V[view]();masonry();const fk=view==='today'?weekKey(cur):view==='plan'&&planMode!=='review'?(planK||weekKey(today())):view==='dashboard'?weekKey(today()):null;$('#fab').hidden=!fk;if(fk){$('#fab').dataset.k=fk;$('#fab').dataset.cat=view==='today'&&filter!=='all'?filter:''}document.querySelectorAll('.tab').forEach(a=>a.dataset.tab===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,y);if(!$('#sheet').hidden)refreshSheet()}
+function render(){const el=$('#view'),y=scrollY;el.innerHTML=V[view]();masonry();const fk=view==='today'?weekKey(cur):view==='plan'&&planMode!=='review'?(planK||weekKey(today())):view==='dashboard'?weekKey(today()):null;$('#fab').hidden=!fk;if(fk){$('#fab').dataset.k=fk;$('#fab').dataset.cat=view==='today'&&filter!=='all'?filter:''}document.querySelectorAll('.tab').forEach(a=>a.dataset.tab===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(lockY==null)window.scrollTo(0,y);if(!$('#sheet').hidden)refreshSheet()}
 function route(){const h=location.hash.slice(1);const nv=VIEWS.includes(h)?h:'dashboard';if(nv!==view){view=nv;planMode='plan';render();window.scrollTo(0,0)}else render()}
 const go=v=>{if(location.hash==='#'+v)route();else location.hash=v};
 
 /* ---------- sheets ---------- */
 let sheetFn=null,lastFocus=null;
-function openSheet(fn){sheetFn=fn;lastFocus=document.activeElement;$('#panel').innerHTML=`<button class="icon x" data-act="close" aria-label="Close">×</button>`+fn();$('#sheet').hidden=false;document.body.style.overflow='hidden';const f=$('#panel').querySelector('input.t:not([type=hidden]),textarea.t,.panel button:not(.x)');setTimeout(()=>(f||$('#panel .x')).focus(),30)}
+function openSheet(fn){sheetFn=fn;lastFocus=document.activeElement;$('#panel').innerHTML=`<button class="icon x" data-act="close" aria-label="Close">×</button>`+fn();$('#sheet').hidden=false;lockScroll();const f=COARSE?$('#panel .st')||null:$('#panel').querySelector('input.t:not([type=hidden]),textarea.t,.panel button:not(.x)');if(f&&COARSE)f.tabIndex=-1;setTimeout(()=>(f||$('#panel .x')).focus(),30)}
 function refreshSheet(){if(!sheetFn)return;const p=$('#panel'),st=p.scrollTop;p.innerHTML=`<button class="icon x" data-act="close" aria-label="Close">×</button>`+sheetFn();p.scrollTop=st}
-function closeSheet(){$('#sheet').hidden=true;sheetFn=null;document.body.style.overflow='';lastFocus?.focus?.()}
+function closeSheet(){$('#sheet').hidden=true;sheetFn=null;unlockScroll();if(!COARSE)lastFocus?.focus?.({preventScroll:true})}
+/* phones: keep the page still while typing (no zoom, no drifting) */
+const COARSE=matchMedia('(pointer:coarse)').matches;let lockY=null;
+function lockScroll(){if(lockY!=null)return;lockY=scrollY;const b=document.body.style;b.position='fixed';b.top=-lockY+'px';b.left='0';b.right='0';b.overflow='hidden'}
+function unlockScroll(){if(lockY==null||!$('#sheet').hidden||!$('#picker').hidden)return;const b=document.body.style,y=lockY;lockY=null;b.position=b.top=b.left=b.right=b.overflow='';window.scrollTo(0,y)}
+const vv=window.visualViewport;function fitVV(){if(!vv)return;const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')}
+if(vv){vv.addEventListener('resize',fitVV);vv.addEventListener('scroll',fitVV);fitVV()}
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches?.('input,textarea,select'))return;const box=t.closest('.panel,.pp');if(box)setTimeout(()=>t.scrollIntoView({block:'nearest'}),300)});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(document.activeElement?.matches?.('input,textarea,select'))return;if(lockY==null&&document.scrollingElement.scrollLeft)window.scrollTo(0,scrollY);fitVV()},120));
 const catOpts=sel=>cats().map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
 function itemForm(k,it,cat,kind){const isNew=!it;it=it||{type:kind&&kind!=='task'&&kind!=='habit'?'event':kind||'task',kind:kind==='meeting'||kind==='followup'?kind:undefined,cat:cat||cats()[0]?.id,title:'',freq:'daily',subs:[]};
  const ft=it.type==='event'?it.kind:it.type,inWk=d=>d>=k&&d<add(k,7),edate=it.date||(inWk(cur)?cur:inWk(today())?today():k),col=it.color||(ft==='followup'?EVC[3]:EVC[0]);
@@ -714,8 +722,8 @@ function itemForm(k,it,cat,kind){const isNew=!it;it=it||{type:kind&&kind!=='task
 
 /* ---------- pickers: date range within the week, and a wheel time picker ---------- */
 let focusAdd=false;let pk=null;const IH=40;
-function openPicker(o){pk=o;$('#picker').hidden=false;drawPicker();setTimeout(()=>$('#pp button:not([disabled])')?.focus(),30)}
-function closePicker(){$('#picker').hidden=true;const f=pk?.btn;pk=null;f?.focus?.()}
+function openPicker(o){pk=o;$('#picker').hidden=false;lockScroll();drawPicker();setTimeout(()=>$('#pp button:not([disabled])')?.focus(),30)}
+function closePicker(){$('#picker').hidden=true;const f=pk?.btn;pk=null;unlockScroll();f?.focus?.({preventScroll:true})}
 function drawPicker(){const el=$('#pp');if(pk.mode==='time'){el.innerHTML=timeHtml();initWheels();return}el.innerHTML=calHtml()}
 function calHtml(){const{k,a,b,mode,edit}=pk,m=pd(pk.month),y=m.getFullYear(),mo=m.getMonth(),ws=S.settings.weekStart,last=add(k,6);
  const first=new Date(y,mo,1),off=(first.getDay()-ws+7)%7;let d=ds(new Date(y,mo,1-off));const cells=[];
