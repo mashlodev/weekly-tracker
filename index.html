@@ -93,6 +93,19 @@ h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.02em;font-weight:70
 .card h2+.row.crow,.card .row.crow:first-of-type{margin-top:4px}
 .row.crow+.row.sub{margin-top:2px}
 .row>.chev{align-self:center;color:var(--faint);font-size:20px;padding:0 4px}
+.pin{flex:none;align-self:center;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--faint);display:inline-grid;place-items:center;transition:background .15s,color .15s}
+.pin svg{width:20px;height:20px}.pin:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+.pin[aria-pressed="true"]{color:#fff;background:var(--blue)}
+.row.crow>.pin{margin-right:-6px}
+.card.focus .fh{display:inline-flex;align-items:center;gap:6px}.card.focus .fh svg{width:18px;height:18px;color:var(--blue);flex:none}
+.banner.blue{background:color-mix(in srgb,var(--blue) 8%,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 40%,#fff);flex-wrap:wrap;padding:10px 8px 8px 14px;row-gap:8px}
+.banner.blue>span:first-child{flex:1 1 180px}.banner.blue span::before{background:var(--blue)}.banner .btns0::before{display:none}.banner .btns0{flex:0 0 auto}
+.btns0{display:flex;gap:6px;margin-left:auto}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--soft);font-weight:600;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--blue);margin:0;flex:none}
+.chk span{display:inline-flex;align-items:center;gap:6px}.chk svg{width:16px;height:16px;color:var(--blue)}
+.done-item .okd{flex:none;align-self:center;width:24px;height:24px;margin:0 6px 0 -4px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.done-item .okd svg{width:14px;height:14px}
 .row>.ed{align-self:center;font-size:13px;color:var(--mute);text-decoration:none;font-weight:600}
 .row>.ed:hover{color:var(--ink)}
 .ck{flex:none;width:38px;height:38px;border:0;background:none;padding:0;display:grid;place-items:center;margin-left:-10px}
@@ -373,6 +386,7 @@ const ICO={
  work:'<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13" rx="3" fill="currentColor"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M2.5 13h19" stroke="#fff" stroke-width="1.6"/></svg>',
  health:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1.2"/><rect x="5" y="6" width="3.5" height="12" rx="1.5"/><rect x="8.5" y="11" width="7" height="2" /><rect x="15.5" y="6" width="3.5" height="12" rx="1.5"/><rect x="19.5" y="9" width="3" height="6" rx="1.2"/></svg>',
  tag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4a1 1 0 0 1 1-1h7.6a2 2 0 0 1 1.4.6l8.4 8.4a2 2 0 0 1 0 2.8l-6.6 6.6a2 2 0 0 1-2.8 0L3.6 13a2 2 0 0 1-.6-1.4z"/><circle cx="8" cy="8" r="1.8" fill="#fff"/></svg>',
+ sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>'};
 const PAL=['#c7613f','#3d78d6','#0f7f8a','#b5306b','#2f9a5a','#b7791f','#475569','#8a5a2b'];
 const catOf=id=>S.cats.find(c=>c.id===id);
@@ -402,6 +416,14 @@ const days=k=>[0,1,2,3,4,5,6].map(i=>add(k,i));
 const logOf=(d,id)=>S.logs[d]?.[id];
 function frac(h,d){const l=logOf(d,h.id);if(!l)return 0;return h.target?Math.min((+l.amt||0)/h.target,1):(l.done?1:0)}
 const tfrac=t=>t.done?1:(t.subs?.length?t.subs.filter(s=>s.done).length/t.subs.length:0);
+const inWeek=(d,k)=>d>=k&&d<add(k,7);
+const fday=()=>view==='today'?cur:today();
+const focusOn=(d,cat)=>items(weekKey(d),cat).filter(i=>i.type==='task'&&i.focus===d);
+const dayWord=d=>d===today()?'today':d===add(today(),1)?'tomorrow':d===add(today(),-1)?'yesterday':fmtD(d);
+const fmtClock=ms=>{const x=new Date(ms);return fmtT(pad(x.getHours())+':'+pad(x.getMinutes()))};
+const doneWhen=x=>x.doneDate?(x.doneDate===today()?'today':fmtD(x.doneDate))+(x.doneAt?' '+fmtClock(x.doneAt):''):'';
+function markDone(x,on,d){x.done=on;x.doneDate=on?d:undefined;x.doneAt=on&&d===today()?Date.now():undefined}
+const pinBtn=(t,d)=>{const on=t.focus===d,w=dayWord(d),lbl=on?`Remove ${t.title} from ${w==='today'?"today's":w+"'s"} focus`:`Add ${t.title} to ${w}`;return `<button class="pin" data-act="focus" data-id="${t.id}" data-d="${d}" aria-pressed="${on}" aria-label="${esc(lbl)}" title="${on?'Remove from':'Add to'} ${w}">${ICO.sun}</button>`};
 const findItem=id=>{for(const k in S.weeks){const it=S.weeks[k].items.find(i=>i.id===id);if(it)return[k,it]}return[null,null]};
 function weekStats(k,cat){let tot=0,got=0;for(const i of items(k,cat)){if(i.type==='task'){tot+=1;const sp=i.startPct||0;got+=sp>=1?tfrac(i):Math.max(0,tfrac(i)-sp)/(1-sp)}else if(i.freq==='daily'){tot+=7;for(const d of days(k))got+=frac(i,d)}else{tot+=i.freq;got+=Math.min(i.freq,days(k).reduce((a,d)=>a+frac(i,d),0))}}return{tot,got,pct:tot?got/tot:null}}
 function pace(k){const t=today();if(t<k)return 0;if(t>=add(k,7))return 1;return(Math.round((pd(t)-pd(k))/864e5)+1)/7}
@@ -496,7 +518,7 @@ function seed(){S=blank();S.sample=true;const k=weekKey(today()),w=ensureWeek(k)
  const water={id:uid(),type:'habit',cat:'health',title:'Drink 2 litres of water',freq:'daily',target:null,unit:''};
  const inbox={id:uid(),type:'habit',cat:'work',title:'Clear inbox',freq:3,target:null,unit:''};
  w.items.push(read,ex,water,
-  {id:uid(),type:'task',cat:'personal',title:'Website clean-up',subs:[sub('Audit every page',0),sub('Rewrite home page copy',n>2?2:null),sub('Fix the contact form')],notes:[]},
+  {id:uid(),type:'task',cat:'personal',title:'Website clean-up',focus:today(),subs:[sub('Audit every page',0),sub('Rewrite home page copy',n>2?2:null),sub('Fix the contact form')],notes:[]},
   {id:uid(),type:'task',cat:'personal',title:'Book dentist appointment',subs:[],notes:[],done:n>0,doneDate:n>0?add(k,1):undefined},
   inbox,
   {id:uid(),type:'task',cat:'work',title:'Follow up on project plan',subs:[],notes:[{date:k,text:'Sent the first draft round for comments.'}]},
@@ -519,12 +541,18 @@ const head=(t,sub,right='')=>`<div class="head"><div><h1>${t}</h1>${sub?`<p>${su
 const sampleBanner=()=>S.sample?`<div class="banner"><span>This is a sample week so you can try things out.</span><button class="btn sm" data-act="startFresh">Start fresh</button></div>`:'';
 
 /* ---------- views ---------- */
+function doneCard(t){const k=weekKey(t),all=(S.weeks[k]?.items||[]).filter(i=>!i.dropped);
+ const rows=[];for(const i of all){if(i.type==='task'){if(i.done&&i.doneDate===t)rows.push({x:i,title:i.title,cat:i.cat,kind:'Task'});else for(const s of i.subs||[])if(s.done&&s.doneDate===t)rows.push({x:s,title:s.title,cat:i.cat,kind:'Sub-task of '+i.title})}else if(i.type==='event'&&i.done&&i.doneDate===t)rows.push({x:i,title:i.title,cat:i.cat,kind:'Follow-up',c:i.color})}
+ rows.sort((a,b)=>(a.x.doneAt||0)-(b.x.doneAt||0));
+ const earlier=all.filter(i=>i.type==='task'&&i.done&&i.doneDate&&i.doneDate<t).length;
+ return `<div class="card"><h2>Completed today <span class="mute small" style="font-weight:500">${rows.length||''}</span></h2>${rows.length?rows.map(r=>`<div class="row crow done-item" style="--c:${r.c||catColor(r.cat)}"><span class="okd" aria-hidden="true">${ICO.ok}</span><span class="nm"><span>${esc(r.title)}</span><span class="tags">${r.kind==='Follow-up'?tg('','Follow-up','',r.c):catTag(r.cat)}${r.kind.startsWith('Sub')?tg(ICO.list,esc(r.kind)):''}${tg(ICO.ok,'Done '+(r.x.doneAt?fmtClock(r.x.doneAt):'today'),'g')}</span></span></div>`).join(''):'<p class="mute small" style="margin:0 0 6px">Nothing finished yet today. Tasks and sub-tasks you mark done show up here with the time.</p>'}${earlier?`<p class="small mute" style="margin:8px 0 0">${earlier} more task${earlier>1?'s':''} done earlier this week.</p>`:''}</div>`}
 function vDashboard(){const t=today(),k=weekKey(t),st=dayStats(t),its=items(k);
  if(!its.length)return head('Overview',fmt(t))+sampleBanner()+`<div class="card empty full"><h2 style="justify-content:center">Nothing planned for this week</h2><p>Add a few tasks and habits for each category, then log them on the Today tab.</p><button class="btn" data-act="go" data-v="plan">Plan this week</button></div>`;
  const habs=its.filter(i=>i.type==='habit'&&(i.freq==='daily'||logOf(t,i.id)));
  const shorts=habs.filter(h=>h.target&&frac(h,t)>0&&frac(h,t)<1);
  let h=head('Overview',fmt(t))+sampleBanner();
  h+=`<div class="card"><h2>Today's habits</h2><div class="big">${st.pct==null?'–':P(st.pct)}</div><div class="small mute">${st.due?`${habs.filter(x=>frac(x,t)>=1).length} of ${st.due} habits complete`:'No daily habits planned'}${shorts.length?` · <span class="red">${shorts.map(s=>`${esc(s.title)} ${num((logOf(t,s.id).amt||0))} of ${s.target} ${esc(s.unit)}`).join(', ')}</span>`:''}</div></div>`;
+ h+=doneCard(t);
  h+=`<div class="card"><h2>This week by category <span class="mute small" style="font-weight:500">${fmtW(k)}</span></h2>`;
  for(const c of cats())if(items(k,c.id).length)h+=barHtml(c.name,weekStats(k,c.id),k);
  h+=barHtml('Overall',weekStats(k),k,'all');
@@ -532,7 +560,7 @@ function vDashboard(){const t=today(),k=weekKey(t),st=dayStats(t),its=items(k);
  const un=S.unplanned.filter(u=>u.date>=k&&u.date<add(k,7)).length;
  h+=`<div class="legend"><span><i style="background:var(--blue)"></i>Done</span><span><i style="background:var(--red)"></i>Planned but not met</span><span>Unplanned this week: ${un}</span></div></div>`;
  const tip=advice(k,true).find(a=>a.sev>=1);if(tip)h+=`<div class="card"><h2>Tip for this week</h2>${adviceHtml([tip],1)}</div>`;
- const next=[...its.filter(i=>i.type==='habit'&&i.freq==='daily'&&frac(i,t)<1),...its.filter(i=>i.type==='habit'&&i.freq!=='daily'&&weekLogged(i,k)<i.freq&&!logOf(t,i.id)),...its.filter(i=>i.type==='task'&&tfrac(i)<1)].slice(0,4);
+ const next=[...its.filter(i=>i.type==='task'&&i.focus===t&&!i.done),...its.filter(i=>i.type==='habit'&&i.freq==='daily'&&frac(i,t)<1),...its.filter(i=>i.type==='habit'&&i.freq!=='daily'&&weekLogged(i,k)<i.freq&&!logOf(t,i.id)),...its.filter(i=>i.type==='task'&&tfrac(i)<1&&i.focus!==t)].slice(0,4);
  h+=taskChartCard(k,'Tasks this week');
  h+=`<div class="card"><h2>Next up</h2>${next.length?next.map(i=>`<div class="row crow" style="--c:${catColor(i.cat)}"><button class="nm" data-act="openDay" data-d="${t}"><span>${esc(i.title)}</span><span class="tags">${i.type==='task'?taskTags(i):catTag(i.cat)+tg(ICO.rep,freqTxt(i),'g')+(i.freq!=='daily'?tg(ICO.cal,`${weekLogged(i,k)} of ${i.freq} this week`):'')}</span></button><span aria-hidden="true" class="chev">›</span></div>`).join(''):'<p class="mute small">Everything planned is done. Nice week.</p>'}</div>`;
  return h}
@@ -545,26 +573,35 @@ function habitRow(h,d,k){const p=frac(h,d),l=logOf(d,h.id),past=d<today(),a=+(l?
  return `<div class="row crow ${p>=1?'done':''}" style="--c:${catColor(h.cat)}">${ck(p,'hab',`data-id="${h.id}"`,(p>=1?'Undo ':'Log ')+h.title,short?'short':'')}<button class="nm" data-act="habOpen" data-id="${h.id}"><span>${esc(h.title)}</span>${l?.note?`<span class="desc">${esc(l.note)}</span>`:''}<span class="tags">${tags}</span></button></div>`}
 function dateTag(t){if(t.done||(!t.due&&!t.start))return'';const td=today();if(t.due){const late=t.due<td,now=t.due===td;return tg(ICO.cal,`${late?'Overdue · ':now?'Due today':'Due '}${now?'':fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`,late?'r':'',late?'':now?'#b7791f':'')}return t.start>td?tg(ICO.cal,'Starts '+fmtD(t.start)):''}
 function taskTags(t){const n=t.subs?.length||0,dn=t.subs?.filter(s=>s.done).length||0;
- return catTag(t.cat)+resTag(t)+dateTag(t)+(n?tg(ICO.list,`${dn} of ${n}`):'')+(t.notes?.length?tg(ICO.note,`${t.notes.length} note${t.notes.length>1?'s':''}`):'')+(t.carried?tg(ICO.move,`Rolled over${t.carryCount>1?' ×'+t.carryCount:''}`):'')+(!t.done?statusTag(t):'')+(t.done?tg(ICO.ok,'Done','g'):'')}
-function taskRow(t){const p=tfrac(t),last=t.notes?.at(-1);
- let h=`<div class="row crow ${t.done?'done':''}" style="--c:${catColor(t.cat)}">${ck(p,'task',`data-id="${t.id}"`,(t.done?'Reopen ':'Mark done ')+t.title)}<button class="nm" data-act="taskOpen" data-id="${t.id}"><span>${esc(t.title)}</span>${!t.done&&t.status&&t.statusNote?`<span class="desc ${t.status==='blocked'?'red':''}">${t.status==='blocked'?'Blocked':'Impeded'}: ${esc(t.statusNote)}</span>`:t.desc&&!t.done?`<span class="desc">${esc(t.desc)}</span>`:last&&!t.done?`<span class="desc">${esc(last.text)}</span>`:''}<span class="tags">${taskTags(t)}</span></button></div>`;
+ return catTag(t.cat)+resTag(t)+dateTag(t)+(n?tg(ICO.list,`${dn} of ${n}`):'')+(t.notes?.length?tg(ICO.note,`${t.notes.length} note${t.notes.length>1?'s':''}`):'')+(t.carried?tg(ICO.move,`Rolled over${t.carryCount>1?' ×'+t.carryCount:''}`):'')+(!t.done?statusTag(t):'')+(t.done?tg(ICO.ok,'Done '+doneWhen(t),'g'):'')}
+function taskRow(t,d){const p=tfrac(t),last=t.notes?.at(-1);
+ let h=`<div class="row crow ${t.done?'done':''}" style="--c:${catColor(t.cat)}">${ck(p,'task',`data-id="${t.id}"`,(t.done?'Reopen ':'Mark done ')+t.title)}<button class="nm" data-act="taskOpen" data-id="${t.id}"><span>${esc(t.title)}</span>${!t.done&&t.status&&t.statusNote?`<span class="desc ${t.status==='blocked'?'red':''}">${t.status==='blocked'?'Blocked':'Impeded'}: ${esc(t.statusNote)}</span>`:t.desc&&!t.done?`<span class="desc">${esc(t.desc)}</span>`:last&&!t.done?`<span class="desc">${esc(last.text)}</span>`:''}<span class="tags">${taskTags(t)}</span></button>${d&&!t.done?pinBtn(t,d):''}</div>`;
  if(!t.done){for(const s of t.subs||[])h+=`<div class="row sub ${s.done?'done':''}">${ck(s.done?1:0,'sub',`data-id="${t.id}" data-s="${s.id}"`,(s.done?'Untick ':'Tick ')+s.title,'sm')}<button class="nm" data-act="taskOpen" data-id="${t.id}"><span>${esc(s.title)}</span></button></div>`;
   h+=`<div class="addsub"><button class="link" data-act="addSub" data-id="${t.id}">+ Add sub-task</button></div>`}
  return h}
 const openCount=(k,d,cat)=>items(k,cat).filter(i=>i.type==='task'?tfrac(i)<1:(i.freq==='daily'||weekLogged(i,k)<i.freq)&&frac(i,d)<1).length;
 const tiles=(k,d)=>`<div class="tiles" role="group" aria-label="Filter by category"><button class="tl" data-act="filter" data-v="all" aria-pressed="${filter==='all'}"><span class="tt">${ICO.all}<b>${openCount(k,d)}</b></span><span>All open</span></button>${cats().map(c=>`<button class="tl" style="--c:${catColor(c.id)}" data-act="filter" data-v="${c.id}" aria-pressed="${filter===c.id}"><span class="tt">${catIcon(c.id)}<b>${openCount(k,d,c.id)}</b></span><span>${esc(c.name)}</span></button>`).join('')}</div>`;
 function evRow(e,showDay){const fu=e.kind==='followup';return `<div class="ev ${e.done?'done':''}" style="--c:${e.color||EVC[0]}"><div class="et">${e.time?fmtT(e.time):'Any time'}${e.end?`<small>to ${fmtT(e.end)}</small>`:''}${showDay?`<small>${fmtD(e.date)}</small>`:''}</div><span class="eb"></span><button class="nm" data-act="itemEdit" data-id="${e.id}"><span>${esc(e.title)}</span>${e.desc?`<span class="desc">${esc(e.desc)}</span>`:''}<span class="tags">${tg('',EVK[e.kind]||'Meeting','',e.color)}</span></button>${fu?ck(e.done?1:0,'evDone',`data-id="${e.id}"`,(e.done?'Reopen ':'Mark done ')+e.title,'sm'):'<span></span>'}</div>`}
+function focusCard(d,k){const f=focusOn(d,filter==='all'?null:filter),w=dayWord(d),t=today();
+ const left=d===t?items(k).filter(i=>i.type==='task'&&i.focus&&i.focus<d&&!i.done):[];
+ const from=[...new Set(left.map(i=>i.focus))].sort().at(-1);
+ let h=`<div class="card focus"><h2><span class="fh">${ICO.sun}${w==='today'?"Today's focus":'Focus for '+w}</span> <span class="mute small" style="font-weight:500">${f.length?`${f.filter(x=>x.done).length} of ${f.length} done`:''}</span></h2>`;
+ if(left.length)h+=`<div class="banner blue"><span>${left.length} focus task${left.length>1?'s':''} from ${from===add(t,-1)?'yesterday':fmtD(from)} ${left.length>1?"aren't":"isn't"} finished.</span><span class="btns0"><button class="btn sm ghost" data-act="focusClear" data-d="${d}">Not today</button><button class="btn sm" data-act="focusMove" data-d="${d}">Add to today</button></span></div>`;
+ h+=f.length?f.map(x=>taskRow(x,d)).join(''):`<p class="mute small" style="margin:0 0 6px">Pick the tasks you mean to work on ${w==='today'?'today':'that day'}. Tap the sun on any task below, or tick "Add to ${w}'s focus" when you create one.</p>`;
+ return h+`<button class="link" data-act="focusNew" data-k="${k}">+ New task for ${w}</button></div>`}
 function vToday(){const t=today(),k=weekKey(cur),its=items(k,filter==='all'?null:filter);
  const title=cur===t?'Today':cur===add(t,-1)?'Yesterday':cur===add(t,1)?'Tomorrow':fmt(cur).slice(0,3);
  let h=head(title,`${fmt(cur)}${cur!==t?` · <button class="link" style="min-height:0;padding:0" data-act="dayToday">Back to today</button>`:''}`,`<div class="datebar"><button class="icon" data-act="dayMove" data-v="-1" aria-label="Previous day">‹</button><button class="icon" data-act="dayMove" data-v="1" aria-label="Next day">›</button></div>`);
  h+=tiles(k,cur);
+ if(items(k).some(i=>i.type==='task'))h+=focusCard(cur,k);
  const sch=evsOn(cur);
  h+=`<div class="card"><h2>Meetings and follow-ups <span class="mute small" style="font-weight:500">not counted in %</span></h2>${sch.map(e=>evRow(e)).join('')||'<p class="mute small" style="margin:0 0 6px">Nothing scheduled for this day.</p>'}<button class="link" data-act="itemAdd" data-k="${k}" data-kind="meeting">+ Add meeting or follow-up</button></div>`;
  if(!items(k).length)h+=`<div class="card empty full"><h2 style="justify-content:center">Nothing planned for the week of ${fmtW(k)}</h2><p>Plan the week first, then come back here each day to log it.</p><button class="btn" data-act="planWeek" data-k="${k}">Plan this week</button></div>`;
  else{const hs=its.filter(i=>i.type==='habit'),ts=its.filter(i=>i.type==='task');
   const st=dayStats(cur,filter==='all'?null:filter);
   h+=`<div class="card"><h2>Habits <span class="mute small" style="font-weight:500">${st.pct==null?'':P(st.pct)+' today'}</span></h2>${hs.length?hs.map(x=>habitRow(x,cur,k)).join(''):'<p class="mute small">No habits in this category.</p>'}</div>`;
-  h+=`<div class="card"><h2>This week's tasks <span class="mute small" style="font-weight:500">${ts.filter(x=>x.done).length} of ${ts.length} done</span></h2>${ts.length?ts.map(taskRow).join(''):'<p class="mute small">No tasks in this category.</p>'}</div>`}
+  const rest=ts.filter(x=>x.focus!==cur);
+  h+=`<div class="card"><h2>This week's tasks <span class="mute small" style="font-weight:500">${ts.filter(x=>x.done).length} of ${ts.length} done</span></h2>${rest.length?rest.map(x=>taskRow(x,cur)).join(''):`<p class="mute small">${ts.length?'All of them are in your focus list above.':'No tasks in this category.'}</p>`}</div>`}
  const un=S.unplanned.filter(u=>u.date===cur&&(filter==='all'||u.cat===filter));
  h+=`<div class="card full"><h2>Unplanned <span class="mute small" style="font-weight:500">not counted in %</span></h2>${un.map(u=>`<div class="row"><span class="nm"><span>${esc(u.title)}</span><small>${esc(catName(u.cat))}</small></span><button class="icon" data-act="unDel" data-id="${u.id}" aria-label="Remove ${esc(u.title)}">×</button></div>`).join('')||'<p class="mute small" style="margin:0 0 8px">Work you did that wasn\'t in the plan goes here.</p>'}<button class="btn ghost wide" data-act="unAdd" style="margin:6px 0 4px">+ Add unplanned item</button></div>`;
  return h}
@@ -580,7 +617,7 @@ function vPlan(){const t=today(),k=planK||weekKey(t),w=S.weeks[k],its=items(k);
   h+=`<div class="card empty full"><h2 style="justify-content:center">Nothing planned yet</h2><p>Add the tasks and habits you want this week to hold, by category.</p><div class="btns" style="justify-content:center">${prev.length?`<button class="btn ghost" data-act="copyHabits" data-k="${k}">Copy ${prev.length} habit${prev.length>1?'s':''} from last week</button>`:''}<button class="btn" data-act="itemAdd" data-k="${k}">+ Add task or habit</button></div></div>`+evCard;return h}
  for(const c of cats(true)){const ci=its.filter(i=>i.cat===c.id);if(!ci.length&&c.archived)continue;
   const st=weekStats(k,c.id);
-  h+=`<div class="card"><h2><span style="display:inline-flex;gap:8px;align-items:center;color:${catColor(c.id)}"><span style="width:18px;height:18px;display:inline-flex">${catIcon(c.id)}</span><span style="color:var(--ink)">${esc(c.name)}</span></span> <span class="mute small" style="font-weight:500">${st.pct==null?'':P(st.pct)+' done'}</span></h2>${ci.map(i=>`<div class="row crow" style="--c:${catColor(i.cat)}"><button class="nm" data-act="itemEdit" data-id="${i.id}"><span>${esc(i.title)}</span><span class="tags">${i.type==='task'?tg(ICO.list,'Task')+dateTag(i)+(i.subs?.length?tg('',`${i.subs.length} sub-tasks`):'')+(i.done?tg(ICO.ok,'Done','g'):'')+(i.carried?tg(ICO.move,'Carried over'):''):tg(ICO.rep,freqTxt(i),'g')+(i.target?tg(ICO.tgt,`${i.target} ${esc(i.unit)}`):'')}</span></button><span class="ed" aria-hidden="true">Edit</span></div>`).join('')||'<p class="mute small">Nothing in this category yet.</p>'}<button class="link" data-act="itemAdd" data-k="${k}" data-cat="${c.id}">+ Add to ${esc(c.name)}</button></div>`}
+  h+=`<div class="card"><h2><span style="display:inline-flex;gap:8px;align-items:center;color:${catColor(c.id)}"><span style="width:18px;height:18px;display:inline-flex">${catIcon(c.id)}</span><span style="color:var(--ink)">${esc(c.name)}</span></span> <span class="mute small" style="font-weight:500">${st.pct==null?'':P(st.pct)+' done'}</span></h2>${ci.map(i=>`<div class="row crow" style="--c:${catColor(i.cat)}"><button class="nm" data-act="itemEdit" data-id="${i.id}"><span>${esc(i.title)}</span><span class="tags">${i.type==='task'?tg(ICO.list,'Task')+dateTag(i)+(i.subs?.length?tg('',`${i.subs.length} sub-tasks`):'')+(i.done?tg(ICO.ok,'Done '+doneWhen(i),'g'):'')+(i.carried?tg(ICO.move,'Carried over'):''):tg(ICO.rep,freqTxt(i),'g')+(i.target?tg(ICO.tgt,`${i.target} ${esc(i.unit)}`):'')}</span></button>${i.type==='task'&&!i.done&&inWeek(t,k)?pinBtn(i,t):''}<span class="ed" aria-hidden="true">Edit</span></div>`).join('')||'<p class="mute small">Nothing in this category yet.</p>'}<button class="link" data-act="itemAdd" data-k="${k}" data-cat="${c.id}">+ Add to ${esc(c.name)}</button></div>`}
   h+=evCard;
   h+=`<p style="text-align:center"><button class="link" data-act="review">${w.reviewed?'Open this week\'s review again':'Review this week'}</button></p>`;
  return h}
@@ -658,6 +695,7 @@ function itemForm(k,it,cat,kind){const isNew=!it;it=it||{type:kind&&kind!=='task
  <div class="or">${resFields(curRes(it))}</div>
  <div class="oc"><label class="f" for="f-cat">Category</label><select class="t" id="f-cat" name="cat">${catOpts(it.cat)}</select></div>
  <div class="ot"><label class="f">Dates <span class="mute">(optional, within this week)</span></label><div class="pgrid">${pick('start',it.start,'Start','pickDate',fmtD,`data-k="${k}" data-end="start"`)}${pick('due',it.due,'Due','pickDate',fmtD,`data-k="${k}" data-end="due"`)}${pick('dueTime',it.dueTime,'Due time','pickTime',fmtT)}</div>
+ ${!it.done&&inWeek(fday(),k)?`<label class="chk"><input type="checkbox" name="focus" value="1" ${(it.focus===fday())||(isNew&&view==='today'&&focusAdd)?'checked':''}><span>${ICO.sun}Add to ${dayWord(fday())}'s focus</span></label><input type="hidden" name="focusDay" value="${fday()}">`:''}
  <label class="f" for="f-subs">Sub-tasks, one per line <span class="mute">(optional)</span></label><textarea class="t" id="f-subs" name="subs">${esc((it.subs||[]).map(s=>s.title).join('\n'))}</textarea></div>
  <div class="oh"><label class="f" for="f-freq">How often</label><select class="t" id="f-freq" name="freq"><option value="daily">Every day</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${it.freq===n?'selected':''}>${n} time${n>1?'s':''} a week</option>`).join('')}</select>
  <div class="two"><div><label class="f" for="f-target">Target each time</label><input class="t" id="f-target" name="target" type="number" min="0" step="any" inputmode="decimal" value="${it.target||''}" placeholder="Optional, e.g. 10"></div><div><label class="f" for="f-unit">Unit</label><input class="t" id="f-unit" name="unit" maxlength="20" value="${esc(it.unit||'')}" placeholder="pages, min"></div></div>
@@ -667,7 +705,7 @@ function itemForm(k,it,cat,kind){const isNew=!it;it=it||{type:kind&&kind!=='task
  <div class="btns"><button class="btn">${isNew?'Add':'Save changes'}</button>${isNew?'':`<button type="button" class="btn ghost" data-act="itemDel" data-id="${it.id}">Delete</button>`}</div></form>`}
 
 /* ---------- pickers: date range within the week, and a wheel time picker ---------- */
-let pk=null;const IH=40;
+let focusAdd=false;let pk=null;const IH=40;
 function openPicker(o){pk=o;$('#picker').hidden=false;drawPicker();setTimeout(()=>$('#pp button:not([disabled])')?.focus(),30)}
 function closePicker(){$('#picker').hidden=true;const f=pk?.btn;pk=null;f?.focus?.()}
 function drawPicker(){const el=$('#pp');if(pk.mode==='time'){el.innerHTML=timeHtml();initWheels();return}el.innerHTML=calHtml()}
@@ -703,14 +741,14 @@ function logSheet(id,d){const[,h]=findItem(id);if(!h)return'';const l=logOf(d,id
  ${resFields(curRes(h))}
  <div class="btns"><button class="btn">Save</button>${logOf(d,id)?`<button type="button" class="btn ghost" data-act="logClear" data-id="${id}" data-d="${d}">Clear this day</button>`:''}</div></form>`}
 function taskSheet(id){const[k,t]=findItem(id);if(!t)return'';
- return `<h2 class="st" id="sheet-title">${esc(t.title)}</h2><p class="small mute" style="margin:0">${esc(catName(t.cat))} · week of ${fmtW(k)}${t.start?` · starts ${fmtD(t.start)}`:''}${t.due?` · due ${fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`:''}${t.done?' · done':''}</p>${t.desc?`<p style="margin:10px 0 0;white-space:pre-wrap">${esc(t.desc)}</p>`:''}
+ return `<h2 class="st" id="sheet-title">${esc(t.title)}</h2><p class="small mute" style="margin:0">${esc(catName(t.cat))} · week of ${fmtW(k)}${t.start?` · starts ${fmtD(t.start)}`:''}${t.due?` · due ${fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`:''}${t.done?' · done '+doneWhen(t):t.focus===fday()?' · on '+dayWord(fday())+"'s focus":''}</p>${t.desc?`<p style="margin:10px 0 0;white-space:pre-wrap">${esc(t.desc)}</p>`:''}
  ${t.done?'':`<h3 class="small" style="margin:18px 0 6px">Status</h3><div class="seg s3" role="group" aria-label="Task status">${[['','On track'],['impeded','Impeded'],['blocked','Blocked']].map(([v,l])=>`<button data-act="taskStatus" data-id="${t.id}" data-v="${v}" aria-pressed="${(t.status||'')===v}">${l}</button>`).join('')}</div>${t.status?`<form class="inline" data-form="statusNote" data-id="${t.id}"><input class="t" name="note" value="${esc(t.statusNote||'')}" placeholder="${t.status==='blocked'?'What is blocking it?':'What is slowing it down?'}" aria-label="Status note" autocomplete="off"><button class="btn sm">Save</button></form>`:''}`}
  <h3 class="small" style="margin:18px 0 2px">Sub-tasks</h3>${(t.subs||[]).map(s=>`<div class="row ${s.done?'done':''}">${ck(s.done?1:0,'sub',`data-id="${t.id}" data-s="${s.id}"`,(s.done?'Untick ':'Tick ')+s.title,'sm')}<span class="nm"><span>${esc(s.title)}</span>${s.done&&s.doneDate?`<small>Done ${fmt(s.doneDate)}</small>`:''}</span><button class="icon" data-act="subDel" data-id="${t.id}" data-s="${s.id}" aria-label="Delete ${esc(s.title)}">×</button></div>`).join('')||'<p class="small mute" style="margin:4px 0">None yet.</p>'}
  <form class="inline" data-form="sub" data-id="${t.id}"><input class="t" name="title" placeholder="Add a sub-task" aria-label="New sub-task" required autocomplete="off"><button class="btn sm">Add</button></form>
  <form data-form="res" data-id="${t.id}" style="margin-top:6px">${resFields(curRes(t))}${(t.resLog||[]).filter(e=>e.title).length>1?`<p class="small mute" style="margin:6px 0 0">Earlier: ${(t.resLog||[]).filter(e=>e.title).slice(0,-1).map(e=>`${fmtD(e.date)} ${esc(e.title)}`).join(' · ')}</p>`:''}<button class="btn ghost sm" style="margin-top:8px">Save working on</button></form>
  <h3 class="small" style="margin:20px 0 2px">Progress notes</h3><ul class="notes">${(t.notes||[]).map(n=>`<li><span class="mute">${fmt(n.date)}</span> · ${esc(n.text)}</li>`).join('')||'<li class="mute">No notes yet.</li>'}</ul>
  <form class="inline" data-form="note" data-id="${t.id}"><input class="t" name="text" placeholder="What moved today?" aria-label="New progress note" required autocomplete="off"><button class="btn sm">Add</button></form>
- <div class="btns"><button class="btn" data-act="task" data-id="${t.id}">${t.done?'Reopen task':'Mark task done'}</button><button class="btn ghost" data-act="itemEdit" data-id="${t.id}">Edit</button></div>`}
+ <div class="btns"><button class="btn" data-act="task" data-id="${t.id}">${t.done?'Reopen task':'Mark task done'}</button>${!t.done&&inWeek(fday(),k)?`<button class="btn ghost" data-act="focus" data-id="${t.id}" data-d="${fday()}" aria-pressed="${t.focus===fday()}">${t.focus===fday()?'Remove from '+dayWord(fday()):'Add to '+dayWord(fday())}</button>`:''}<button class="btn ghost" data-act="itemEdit" data-id="${t.id}">Edit</button></div>`}
 const subSheet=id=>{const[,t]=findItem(id);return `<h2 class="st" id="sheet-title">Add a sub-task</h2><p class="small mute" style="margin:0">${esc(t?.title)}</p><form data-form="sub" data-id="${id}" data-close="1"><label class="f" for="f-st">Sub-task</label><input class="t" id="f-st" name="title" required autocomplete="off"><div class="btns"><button class="btn">Add</button></div></form>`};
 const unSheet=()=>`<h2 class="st" id="sheet-title">Add unplanned work</h2><p class="small mute" style="margin:0">${fmt(cur)} · shown separately, never raises the %</p><form data-form="un"><label class="f" for="f-un">What did you do?</label><input class="t" id="f-un" name="title" required maxlength="120" autocomplete="off"><label class="f" for="f-uc">Category</label><select class="t" id="f-uc" name="cat">${catOpts(filter!=='all'?filter:null)}</select><div class="btns"><button class="btn">Add</button></div></form>`;
 const confirmSheet=(title,body,act,label)=>()=>`<h2 class="st" id="sheet-title">${title}</h2><p>${body}</p><div class="btns"><button class="btn danger" data-act="${act}">${label}</button><button class="btn ghost" data-act="close">Cancel</button></div>`;
@@ -728,11 +766,15 @@ const A={
  step:(d,b)=>{const i=b.form.amt;i.value=Math.max(0,(+i.value||0)+ +d.v)},fill:(d,b)=>{b.form.amt.value=d.v},
  logDone:(d,b)=>{b.form.done.value=d.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
  logClear:d=>{const L=S.logs[d.d];if(L){delete L[d.id];if(!Object.keys(L).length)delete S.logs[d.d]}closeSheet();commit()},
- task:d=>{const[,t]=findItem(d.id);t.done=!t.done;t.doneDate=t.done?cur:undefined;commit();if(t.done)toast('Task done')},
+ task:d=>{const[,t]=findItem(d.id);markDone(t,!t.done,view==='today'?cur:today());commit();if(t.done)toast('Task done')},
+ focus:d=>{const[,t]=findItem(d.id);const on=t.focus===d.d;if(on)delete t.focus;else t.focus=d.d;commit();toast(on?'Removed from '+dayWord(d.d):'Added to '+dayWord(d.d))},
+ focusMove:d=>{for(const t of items(weekKey(d.d)).filter(i=>i.type==='task'&&i.focus&&i.focus<d.d&&!i.done))t.focus=d.d;commit();toast('Added to '+dayWord(d.d))},
+ focusClear:d=>{for(const t of items(weekKey(d.d)).filter(i=>i.type==='task'&&i.focus&&i.focus<d.d&&!i.done))delete t.focus;commit()},
  taskOpen:d=>openSheet(()=>taskSheet(d.id)),
- sub:d=>{const[,t]=findItem(d.id),s=t.subs.find(x=>x.id===d.s);s.done=!s.done;s.doneDate=s.done?cur:undefined;commit()},
+ sub:d=>{const[,t]=findItem(d.id),s=t.subs.find(x=>x.id===d.s);markDone(s,!s.done,view==='today'?cur:today());commit()},
  subDel:d=>{const[,t]=findItem(d.id);t.subs=t.subs.filter(x=>x.id!==d.s);commit()},
  addSub:d=>openSheet(()=>subSheet(d.id)),
+ focusNew:d=>{focusAdd=true;openSheet(()=>itemForm(d.k,null,filter!=='all'?filter:null,'task'));focusAdd=false},
  unAdd:()=>openSheet(unSheet),
  unDel:d=>{S.unplanned=S.unplanned.filter(u=>u.id!==d.id);commit()},
  planMove:d=>{planK=add(planK||weekKey(today()),+d.v);planK=weekKey(planK);render()},
@@ -749,7 +791,7 @@ const A={
  pickTime:(d,b)=>{const f=b.form,v=f.querySelector(`input[name="${d.field}"]`).value;openPicker({mode:'time',field:d.field,label:d.field==='end'?'Ends at':d.field==='dueTime'?'Due time':'Time',t:tParts(v||(d.field==='end'&&f.time?.value?add1h(f.time.value):'09:00')),form:f,btn:b})},
  pickPreset:d=>{pk.t=tParts(d.v);document.querySelectorAll('#pp .wh').forEach(w=>{const n=w.dataset.wheel,i=n==='Hour'?pk.t.h-1:n==='Minute'?pk.t.m:pk.t.ap;w.scrollTo({top:i*IH,behavior:'smooth'});setWheel(w,i)})},
  pickApply:()=>{const f=pk.form;if(pk.mode==='time')setPickVal(f,pk.field,tJoin(),fmtT);else if(pk.mode==='single')setPickVal(f,'date',pk.a,fmtD);else{setPickVal(f,'start',pk.a,fmtD);setPickVal(f,'due',pk.b,fmtD)}closePicker()},
- evDone:d=>{const[,e]=findItem(d.id);e.done=!e.done;commit()},
+ evDone:d=>{const[,e]=findItem(d.id);markDone(e,!e.done,view==='today'?cur:today());commit()},
  itemEdit:d=>{const[k,it]=findItem(d.id);openSheet(()=>itemForm(k,findItem(d.id)[1]||it))},
  itemDel:d=>{const[k]=findItem(d.id);S.weeks[k].items=S.weeks[k].items.filter(i=>i.id!==d.id);closeSheet();commit();toast('Deleted')},
  ftype:(d,b)=>{const f=b.form;f.dataset.type=d.v;f.type.value=d.v;if(!f.dataset.id&&!f.dataset.ctouch&&(d.v==='meeting'||d.v==='followup')){const r=f.querySelector(`input[name=color][value="${d.v==='followup'?EVC[3]:EVC[0]}"]`);if(r)r.checked=true}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},
@@ -784,9 +826,10 @@ const F={
   if(type==='event'){Object.assign(it,{kind:ft,date:fd.get('date')||k,time:fd.get('time')||undefined,end:fd.get('end')||undefined,color:fd.get('color')||EVC[0]});for(const x of ['subs','notes','freq','target','unit','start','due','dueTime'])delete it[x];closeSheet();commit();toast(isNew?`${EVK[ft]} added`:'Saved');return}
   delete it.kind;delete it.date;delete it.time;delete it.end;delete it.color;
   setRes(it,fd.get('resTitle'),fd.get('resLink'),cur>=k&&cur<add(k,7)?cur:(today()>=k&&today()<add(k,7)?today():k));
+  if(type==='task'){const fdy=fd.get('focusDay');if(fdy){if(fd.get('focus'))it.focus=fdy;else if(it.focus===fdy)delete it.focus}}else delete it.focus;
   if(type==='task'){it.start=fd.get('start')||undefined;it.due=fd.get('due')||undefined;it.dueTime=fd.get('dueTime')||undefined}else{delete it.start;delete it.due;delete it.dueTime}
   if(type==='task'){it.subs=fd.get('subs').split('\n').map(s=>s.trim()).filter(Boolean).map(t=>old.find(s=>s.title===t)||{id:uid(),title:t,done:false});it.notes=it.notes||[];delete it.freq;delete it.target;delete it.unit}
-  else{const q=fd.get('freq');it.freq=q==='daily'?'daily':+q;const tg=parseFloat(fd.get('target'));it.target=tg>0?tg:null;it.unit=fd.get('unit').trim();delete it.subs;delete it.notes;delete it.done}
+  else{const q=fd.get('freq');it.freq=q==='daily'?'daily':+q;const tg=parseFloat(fd.get('target'));it.target=tg>0?tg:null;it.unit=fd.get('unit').trim();delete it.subs;delete it.notes;delete it.done;delete it.doneDate;delete it.doneAt}
   closeSheet();commit();toast(isNew?'Added to the week':'Saved')},
  log:(f,fd)=>{const d=f.dataset.d,id=f.dataset.id,[,h]=findItem(id),L=S.logs[d]||(S.logs[d]={}),note=fd.get('note').trim();setRes(h,fd.get('resTitle'),fd.get('resLink'),d);
   if(h.target){const a=parseFloat(fd.get('amt'));if(!(a>0)&&!note){delete L[id]}else L[id]={amt:a>0?a:0,note}}else{const dn=fd.get('done')==='1';if(!dn&&!note)delete L[id];else L[id]={done:dn,note}}
