@@ -225,6 +225,8 @@ details.more[open] summary::after{transform:rotate(225deg) translate(-2px,0)}
 .cal button{background:var(--blue-soft)}
 .cal .future{background:transparent;color:var(--ink)}
 .cal .future:hover{background:var(--soft)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.stats div{background:var(--soft);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.stats b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}.stats span{font-size:12px;color:var(--mute)}
+.cal .none{background:transparent}.cal .none:hover{background:var(--soft)}
 .cal .now{background:#fff;box-shadow:inset 0 0 0 2px var(--blue),0 4px 12px rgba(76,124,243,.2);font-weight:700}
 .cal .miss{background:color-mix(in srgb,var(--red) 10%,#fff);color:var(--red)}
 .cal .full{background:var(--blue);color:#fff}
@@ -280,23 +282,34 @@ form[data-type=task] .ot,form[data-type=habit] .oh,form[data-type=meeting] .oe,f
  .tiles{margin-inline:0;padding-inline:0}
  .fab{right:max(24px,calc(50vw - 476px))}
  h1{font-size:30px}
- .cal{grid-template-columns:repeat(7,minmax(0,1fr)) 64px;gap:8px}.cal button{min-height:64px;font-size:16px;border-radius:16px}.cal button small{font-size:12px}.cal .wk{font-size:14px}
+ .cal{grid-template-columns:repeat(7,minmax(0,1fr)) 64px;gap:6px}
+ .cal .h{text-align:left;padding:4px 12px 6px}.cal .h:nth-child(8){text-align:center;padding-inline:0}
+ .cal button{min-height:76px;font-size:15px;font-weight:600;border-radius:14px;align-items:flex-start;justify-content:space-between;padding:10px 12px;text-align:left}
+ .cal button small{font-size:12px;font-weight:500}
+ .cal .dots{justify-content:flex-start;margin-top:0}
+ .cal .wk{font-size:14px;color:var(--mute);place-items:start center;padding-top:10px}
+ .cal .now{color:var(--blue)}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.side .stats{grid-template-columns:1fr 1fr}
 }
 @media(min-width:1024px){
  body{padding-left:232px}
- .tabbar{top:0;bottom:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--rule);background:var(--bg);padding:32px 14px;align-items:flex-start;justify-content:flex-start}
+ .tabbar{top:0;bottom:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--rule);background:var(--card);padding:32px 14px;align-items:flex-start;justify-content:flex-start}
  .tabbar .in{grid-template-columns:1fr;gap:4px}
  .tabbar .in::before{content:"Weekly tracker";font-weight:700;font-size:17px;padding:0 14px 20px;letter-spacing:-.015em;color:var(--ink)}
  .tab{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:0 14px;min-height:40px;color:var(--mute)}
- .tab:hover{background:var(--hover)}.tab[aria-current=page]{background:var(--card);box-shadow:var(--ring),0 1px 2px rgba(17,17,19,.05)}
- .app{padding:40px 40px 120px;max-width:1080px}
- .fab{right:max(40px,calc(50vw - 116px - 500px));bottom:36px}
+ .tab:hover{background:var(--soft);color:var(--ink)}.tab[aria-current=page]{background:var(--ink);color:#fff;box-shadow:none}
+ .app{padding:40px 48px 120px;max-width:1240px}
+ .split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+ .split>.card,.split .side>.card{margin:0}.side{display:flex;flex-direction:column;gap:16px}
+ .side .bar{grid-template-columns:96px minmax(0,1fr) 40px}
+ #view[data-view=options] .masonry{max-width:1000px}
+ .fab{right:max(48px,calc(50vw - 116px - 572px));bottom:36px}
  .toast{bottom:36px;left:calc(50% + 116px)}
  .sheet{left:0}
 }
 @media(min-width:1440px){
- .app{max-width:1320px}
- .fab{right:max(40px,calc(50vw - 116px - 620px))}
+ .app{max-width:1480px}
+ .fab{right:max(48px,calc(50vw - 116px - 692px))}
 }
 @media(max-height:500px) and (orientation:landscape){
  .tab{min-height:44px;font-size:10px}.tab svg{width:20px;height:20px}
@@ -570,9 +583,11 @@ function vCalendar(){const t=today();calM=calM||t.slice(0,8)+'01';const m=pd(cal
  let h=head(MFULL[mo],String(y),`<div class="datebar"><button class="icon" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="icon" data-act="calMove" data-v="1" aria-label="Next month">›</button></div>`);
  h+=`<div class="card full"><div class="cal">${[0,1,2,3,4,5,6].map(i=>`<div class="h">${DN[(ws+i)%7].slice(0,2)}</div>`).join('')}<div class="h">Week</div>`;
  do{const k=weekKey(d);for(let i=0;i<7;i++){const di=dayInfo(d),p=di.st.pct,out=pd(d).getMonth()!==mo;
-   h+=`<button data-act="openDay" data-d="${d}" class="${out?'out ':''}${d===t?'now ':''}${di.miss?'miss ':''}${di.full?'full ':''}${di.future?'future':''}" aria-label="${fmt(d)}${p!=null&&!di.future?', '+P(p):''}${di.miss?', below plan':''}">${pd(d).getDate()}<small>${!di.future&&p!=null?P(p):'&nbsp;'}</small>${(()=>{const e=evsOn(d);return e.length?`<span class="dots" aria-hidden="true">${e.slice(0,3).map(x=>`<i style="--c:${x.color||EVC[0]}"></i>`).join('')}</span>`:''})()}</button>`;d=add(d,1)}
-  const st=weekStats(weekKey(add(d,-7)));h+=`<div class="wk" title="Week total">${st.pct==null?'<span style="color:var(--faint)">–</span>':P(st.pct)}</div>`}while(pd(d).getMonth()===mo);
+   h+=`<button data-act="openDay" data-d="${d}" class="${out?'out ':''}${d===t?'now ':''}${di.miss?'miss ':''}${di.full?'full ':''}${di.future?'future':''}${!di.future&&p==null?' none':''}" aria-label="${fmt(d)}${p!=null&&!di.future?', '+P(p):''}${di.miss?', below plan':''}">${pd(d).getDate()}<small>${!di.future&&p!=null?P(p):'&nbsp;'}</small>${(()=>{const e=evsOn(d);return e.length?`<span class="dots" aria-hidden="true">${e.slice(0,3).map(x=>`<i style="--c:${x.color||EVC[0]}"></i>`).join('')}</span>`:''})()}</button>`;d=add(d,1)}
+  const st=weekStats(weekKey(add(d,-7)));h+=`<div class="wk" title="Week total">${st.pct==null?'':P(st.pct)}</div>`}while(pd(d).getMonth()===mo);
  h+=`</div><div class="legend" style="margin-top:12px"><span><i style="background:var(--blue)"></i>All habits done</span><span><i style="background:var(--red)"></i>Below plan or not logged</span></div></div>`;
+ {let dd=calM,n=0,sum=0,perfect=0,missed=0;while(dd.slice(0,7)===calM.slice(0,7)&&dd<=t){const di=dayInfo(dd);if(di.st.pct!=null&&di.planned){n++;sum+=di.st.pct;if(di.full)perfect++;if(di.miss)missed++}dd=add(dd,1)}
+  if(n)h+=`<div class="card full"><h2>This month</h2><div class="stats"><div><b>${n}</b><span>days tracked</span></div><div><b>${P(sum/n)}</b><span>average day</span></div><div><b>${perfect}</b><span>all habits done</span></div><div><b class="${missed?'red':''}">${missed}</b><span>below plan</span></div></div></div>`}
  const wks=[...new Set(Object.keys(S.weeks))].filter(k=>items(k).length&&(k.slice(0,7)===calM.slice(0,7)||add(k,6).slice(0,7)===calM.slice(0,7))).sort();
  if(wks.length)h+=`<div class="card full"><h2>Week totals</h2>${wks.map(k=>barHtml(fmtW(k),weekStats(k),k)).join('')}</div>`;
  return h}
@@ -587,8 +602,10 @@ function vOptions(){const s=S.settings;
  return h}
 
 const V={dashboard:vDashboard,plan:vPlan,today:vToday,calendar:vCalendar,options:vOptions};
-const ncols=()=>innerWidth>=1440?3:innerWidth>=760?2:1;
-function masonry(){const el=$('#view'),n=ncols();if(n<2)return;let group=[];
+const ncols=()=>{const n=innerWidth>=1440?3:innerWidth>=760?2:1;return view==='options'?Math.min(n,2):view==='calendar'?1:n};
+function masonry(){const el=$('#view'),n=ncols();el.dataset.view=view;
+ if(view==='calendar'){const cs=[...el.children].filter(k=>k.classList.contains('card'));if(innerWidth>=1024&&cs.length>1){const w=document.createElement('div');w.className='split';cs[0].before(w);const side=document.createElement('div');side.className='side';w.append(cs[0],side);cs.slice(1).forEach(c=>side.appendChild(c))}return}
+ if(n<2)return;let group=[];
  const flush=()=>{if(!group.length)return;const wrap=document.createElement('div');wrap.className='masonry';const m=Math.min(n,group.length===1?1:n);wrap.style.gridTemplateColumns=`repeat(${m},minmax(0,1fr))`;group[0].before(wrap);const cols=[...Array(m)].map(()=>{const c=document.createElement('div');c.className='mcol';wrap.appendChild(c);return c});
   group.forEach((card,i)=>{const c=i<m?cols[i]:cols.reduce((a,b)=>a.offsetHeight<=b.offsetHeight?a:b);c.appendChild(card)});group=[]};
  for(const k of [...el.children]){if(k.classList.contains('card')&&(!k.classList.contains('full')||(n>2&&!k.classList.contains('empty'))))group.push(k);else flush()}flush()}
