@@ -470,6 +470,10 @@ function setRes(it,title,link,date){title=(title||'').trim();link=safeUrl(link);
 const resTag=i=>{const r=curRes(i);return r?tg(ICO.book,esc(r.title.length>36?r.title.slice(0,34)+'…':r.title),'','#3d78d6'):''};
 const resFields=(r,label='Working on')=>`<label class="f" for="f-res">${label} <span class="mute">(optional)</span></label><div class="rgrid"><input class="t" id="f-res" name="resTitle" maxlength="140" value="${esc(r?.title||'')}" placeholder="Book, document or project" autocomplete="off"><input class="t" name="resLink" maxlength="500" value="${esc(r?.link||'')}" placeholder="Link (optional)" inputmode="url" autocomplete="off" aria-label="Link"></div>`;
 const resLinkHtml=r=>r.link?` <a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer" class="rl">open</a>`:'';
+const isFit=h=>/health|fit|gym|workout|exercise|sport|train|run|swim|yoga|walk|lift/i.test((catOf(h.cat)?.name||'')+' '+h.title);
+function swapCard(k){const rows=[];for(const h of (S.weeks[k]?.items||[]).filter(i=>i.type==='habit'))for(const d of days(k)){const l=logOf(d,h.id);if(l?.alt)rows.push({h,d,l})}
+ if(!rows.length)return'';
+ return `<div class="card"><h2>Changed from plan <span class="mute small" style="font-weight:500">${rows.length}</span></h2><p class="small mute" style="margin:0 0 6px">Days you did something other than what was planned. These still count as logged.</p>${rows.map(({h,d,l})=>`<div class="row crow" style="--c:${catColor(h.cat)}"><span class="nm"><span>${esc(h.title)} <span class="mute" style="font-weight:500">· ${fmtD(d)}</span></span><span class="desc">Did instead: <b style="font-weight:600">${esc(l.alt)}</b>${l.note?` · ${esc(l.note)}`:''}</span><span class="tags">${catTag(h.cat)}${tg(ICO.move,'Swapped','','#b7791f')}${h.target&&l.amt?tg(ICO.tgt,`${num(l.amt)} / ${h.target} ${esc(h.unit)}`):''}</span></span></div>`).join('')}</div>`}
 function workedOnCard(k){const nk=add(k,7),rows=[];
  for(const i of (S.weeks[k]?.items||[]).filter(i=>i.type!=='event'&&i.resLog?.length)){const ent=i.resLog.filter(e=>e.title&&e.date<nk);if(!ent.length)continue;
   const res=i.type==='task'?(i.done?'Done':i.outcome?ST[i.outcome.status]?.[0]:P(tfrac(i))+' done'):(()=>{let got=0;const tot=i.freq==='daily'?7:i.freq;for(const d of days(k))got+=frac(i,d);return P(Math.min(got/tot,1))+' of target'})();
@@ -575,10 +579,10 @@ function vDashboard(){const t=today(),k=weekKey(t),st=dayStats(t),its=items(k);
 
 function habitRow(h,d,k){const p=frac(h,d),l=logOf(d,h.id),past=d<today(),a=+(l?.amt||0);
  const short=h.target&&p<1&&(p>0||past)&&(h.freq==='daily'||l);
- let tags=catTag(h.cat)+resTag(h)+tg(ICO.rep,freqTxt(h),'g');
+ let tags=catTag(h.cat)+(l?.alt?tg(ICO.move,'Swapped','','#b7791f'):'')+resTag(h)+tg(ICO.rep,freqTxt(h),'g');
  if(h.target)tags+=tg(short?ICO.warn:ICO.tgt,`${num(a)} / ${h.target} ${esc(h.unit)}${short?` · ${num(h.target-a)} short`:''}`,short?'r':'');
  if(h.freq!=='daily')tags+=tg(ICO.cal,`${weekLogged(h,k)} of ${h.freq} this week`);
- return `<div class="row crow ${p>=1?'done':''}" style="--c:${catColor(h.cat)}">${ck(p,'hab',`data-id="${h.id}"`,(p>=1?'Undo ':'Log ')+h.title,short?'short':'')}<button class="nm" data-act="habOpen" data-id="${h.id}"><span>${esc(h.title)}</span>${l?.note?`<span class="desc">${esc(l.note)}</span>`:''}<span class="tags">${tags}</span></button></div>`}
+ return `<div class="row crow ${p>=1?'done':''}" style="--c:${catColor(h.cat)}">${ck(p,'hab',`data-id="${h.id}"`,(p>=1?'Undo ':'Log ')+h.title,short?'short':'')}<button class="nm" data-act="habOpen" data-id="${h.id}"><span>${esc(h.title)}</span>${l?.alt?`<span class="desc">Did instead: <b style="font-weight:600">${esc(l.alt)}</b></span>`:''}${l?.note?`<span class="desc">${esc(l.note)}</span>`:''}<span class="tags">${tags}</span></button></div>`}
 function dateTag(t){if(t.done||(!t.due&&!t.start))return'';const td=today();if(t.due){const late=t.due<td,now=t.due===td;return tg(ICO.cal,`${late?'Overdue · ':now?'Due today':'Due '}${now?'':fmtD(t.due)}${t.dueTime?' '+fmtT(t.dueTime):''}`,late?'r':'',late?'':now?'#b7791f':'')}return t.start>td?tg(ICO.cal,'Starts '+fmtD(t.start)):''}
 function taskTags(t){const n=t.subs?.length||0,dn=t.subs?.filter(s=>s.done).length||0;
  return catTag(t.cat)+resTag(t)+dateTag(t)+(!t.done&&t.pct?tg(ICO.tgt,`${P(tfrac(t))} done`,'','#3d78d6'):'')+(n?tg(ICO.list,`${dn} of ${n}`):'')+(t.notes?.length?tg(ICO.note,`${t.notes.length} note${t.notes.length>1?'s':''}`):'')+(t.carried?tg(ICO.move,`Rolled over${t.carryCount>1?' ×'+t.carryCount:''}`):'')+(!t.done?statusTag(t):'')+(t.done?tg(ICO.ok,'Done '+doneWhen(t),'g'):'')}
@@ -634,6 +638,7 @@ function vReview(k){const w=S.weeks[k],its=items(k),nk=add(k,7),t=today();
  let h=head('Week review',fmtW(k),`<button class="icon" data-act="reviewClose" aria-label="Close review">×</button>`);
  h+=`<div class="card"><h2>Productivity by category</h2>${cats(true).filter(c=>items(k,c.id).length).map(c=>barHtml(c.name,weekStats(k,c.id),k)).join('')}${barHtml('Overall',weekStats(k),k,'all')}</div>`;
  h+=workedOnCard(k);
+ h+=swapCard(k);
  const live=k===weekKey(t)&&add(k,6)>t,tips=advice(k,live);
  h+=`<div class="card"><h2>${live?'Advice so far':'Advice for next week'}</h2>${tips.length?adviceHtml(tips,showAllTips?99:4)+(tips.length>4&&!showAllTips?`<button class="link" data-act="allTips">Show ${tips.length-4} more</button>`:''):'<p class="small mute">Nothing stands out. A steady week.</p>'}</div>`;
  const red=days(k).filter(d=>d<t&&dayInfo(d).miss),shortH=its.filter(i=>i.type==='habit').map(i=>{let got=0,tot=i.freq==='daily'?7:i.freq;for(const d of days(k))got+=frac(i,d);return{i,p:Math.min(got/tot,1)}}).filter(x=>x.p<1);
@@ -753,7 +758,8 @@ function setPickVal(form,name,val,fmtFn){const inp=form.querySelector(`input[nam
 function logSheet(id,d){const[,h]=findItem(id);if(!h)return'';const l=logOf(d,id)||{};
  return `<h2 class="st" id="sheet-title">${esc(h.title)}</h2><p class="small mute" style="margin:0">${fmt(d)} · ${h.target?`target ${h.target} ${esc(h.unit)}`:h.freq==='daily'?'every day':h.freq+' times a week'}</p>
  <form data-form="log" data-id="${id}" data-d="${d}">${h.target?`<label class="f" for="f-amt">Amount${h.unit?' in '+esc(h.unit):''}</label><div class="stepper"><button type="button" class="icon" data-act="step" data-v="-1" aria-label="Less">−</button><input class="t" id="f-amt" name="amt" type="number" min="0" step="any" inputmode="decimal" value="${l.amt??''}"><button type="button" class="icon" data-act="step" data-v="1" aria-label="More">+</button></div><button type="button" class="link" data-act="fill" data-v="${h.target}">Set to target, ${h.target} ${esc(h.unit)}</button>`:`<label class="f">Status</label><div class="seg" role="group" aria-label="Status"><button type="button" data-act="logDone" data-v="1" aria-pressed="${!!l.done}">Done</button><button type="button" data-act="logDone" data-v="0" aria-pressed="${!l.done}">Not done</button></div><input type="hidden" name="done" value="${l.done?1:0}">`}
- <label class="f" for="f-note">Note (optional)</label><input class="t" id="f-note" name="note" maxlength="200" value="${esc(l.note||'')}" autocomplete="off">
+ <label class="f" for="f-alt">${isFit(h)?'Did a different workout?':'Did something different?'} <span class="mute">(optional)</span></label><input class="t" id="f-alt" name="alt" maxlength="120" value="${esc(l.alt||'')}" placeholder="${isFit(h)?'e.g. 30 min swim instead of a run':'What you did instead'}" autocomplete="off" aria-describedby="alt-hint"><p class="small mute" id="alt-hint" style="margin:4px 0 0">Filling this in logs the day, shown as a swap.</p>
+ <label class="f" for="f-note">Notes <span class="mute">(optional)</span></label><textarea class="t" id="f-note" name="note" rows="2" maxlength="500" placeholder="${isFit(h)?'How it went, sets, distance, how you felt':'How it went'}">${esc(l.note||'')}</textarea>
  ${resFields(curRes(h))}
  <div class="btns"><button class="btn">Save</button>${logOf(d,id)?`<button type="button" class="btn ghost" data-act="logClear" data-id="${id}" data-d="${d}">Clear this day</button>`:''}</div></form>`}
 function pctShow(r){const v=Math.max(+r.dataset.minv||0,+r.value);r.value=v;const o=r.form.querySelector('output');if(o)o.textContent=v+'%';r.setAttribute('aria-valuetext',v+'%')}
@@ -858,7 +864,8 @@ const F={
   else{const q=fd.get('freq');it.freq=q==='daily'?'daily':+q;const tg=parseFloat(fd.get('target'));it.target=tg>0?tg:null;it.unit=fd.get('unit').trim();delete it.subs;delete it.notes;delete it.done;delete it.doneDate;delete it.doneAt}
   closeSheet();commit();toast(isNew?'Added to the week':'Saved')},
  log:(f,fd)=>{const d=f.dataset.d,id=f.dataset.id,[,h]=findItem(id),L=S.logs[d]||(S.logs[d]={}),note=fd.get('note').trim();setRes(h,fd.get('resTitle'),fd.get('resLink'),d);
-  if(h.target){const a=parseFloat(fd.get('amt'));if(!(a>0)&&!note){delete L[id]}else L[id]={amt:a>0?a:0,note}}else{const dn=fd.get('done')==='1';if(!dn&&!note)delete L[id];else L[id]={done:dn,note}}
+  const alt=(fd.get('alt')||'').trim()||undefined;
+  if(h.target){const a=parseFloat(fd.get('amt'));if(!(a>0)&&!note&&!alt){delete L[id]}else L[id]={amt:a>0?a:alt?h.target:0,note,alt}}else{const dn=fd.get('done')==='1'||!!alt;if(!dn&&!note)delete L[id];else L[id]={done:dn,note,alt}}
   if(!Object.keys(L).length)delete S.logs[d];closeSheet();commit()},
  pct:(f,fd)=>{const[,t]=findItem(f.dataset.id),d=f.dataset.d,v=(+fd.get('pct')||0)/100;const before=tfrac(t);setPct(t,v,d);if(v>=1){markDone(t,true,d);closeSheet();commit();toast('Task done');return}commit();refreshSheet();const now=tfrac(t);toast(now>before?`Progress up to ${P(now)}`:`Progress set to ${P(now)}`)},
  sub:(f,fd)=>{const[,t]=findItem(f.dataset.id),v=fd.get('title').trim();if(!v)return;(t.subs=t.subs||[]).push({id:uid(),title:v,done:false});if(t.done){t.done=false;t.doneDate=undefined}if(f.dataset.close)closeSheet();commit();if(!f.dataset.close)setTimeout(()=>$('#panel [data-form=sub] input')?.focus(),20)},
