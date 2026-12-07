@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ededf0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -718,6 +718,11 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 [data-theme="mono"] .coach__tag { background: var(--surface); }
 [data-theme="mono"] .seg { background: var(--surface); border-color: transparent; box-shadow: 0 1px 2px rgb(17 17 20 / .06); }
 
+.pl__logbtns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.pl__alt { display: grid; gap: 4px; }
+.pl__alt .input { font-weight: 600; }
+.pl__note { font-family: inherit; min-height: 64px; padding: 10px var(--s-3); resize: vertical; line-height: 1.4; }
+.lt-sub { display: block; font-size: .85em; margin-top: 2px; }
 /* Form controls stay at 16px so iOS doesn't zoom in on focus */
 .input, input, select, textarea { font-size: 16px; }
 </style>
@@ -1866,8 +1871,8 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 
   function toCSV(log) {
     const esc = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-    const rows = [['date', 'week', 'day', 'mode', 'exercise', 'set', 'side', 'reps', 'seconds', 'weight', 'unit', 'rpe']];
-    for (const s of sessionsSorted(log)) for (const e of s.sets) rows.push([s.date, s.week, s.day + 1, s.mode, e.ex, e.set, e.side, e.reps, e.sec, e.weight, e.weight != null ? e.unit : '', e.rpe]);
+    const rows = [['date', 'week', 'day', 'mode', 'exercise', 'set', 'side', 'reps', 'seconds', 'weight', 'unit', 'rpe', 'planned', 'note']];
+    for (const s of sessionsSorted(log)) for (const e of s.sets) rows.push([s.date, s.week, s.day + 1, s.mode, e.ex, e.set, e.side, e.reps, e.sec, e.weight, e.weight != null ? e.unit : '', e.rpe, e.planned, e.note]);
     return rows.map((r) => r.map(esc).join(',')).join('\n');
   }
 
@@ -2338,7 +2343,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 
   function cleanSet(e) {
     if (!isObj(e) || !str(e.ex)) return null;
-    return { ex: str(e.ex, 160), set: num(e.set, 1, 99) || 1, side: str(e.side, 30), reps: num(e.reps, 0, 500), sec: num(e.sec, 0, 7200), weight: num(e.weight, 0, 2000), unit: e.unit === 'kg' ? 'kg' : 'lb', rpe: num(e.rpe, 1, 10), at: num(e.at, 0, 9e15) || 0 };
+    return { ex: str(e.ex, 160), set: num(e.set, 1, 99) || 1, side: str(e.side, 30), reps: num(e.reps, 0, 500), sec: num(e.sec, 0, 7200), weight: num(e.weight, 0, 2000), unit: e.unit === 'kg' ? 'kg' : 'lb', rpe: num(e.rpe, 1, 10), at: num(e.at, 0, 9e15) || 0, planned: str(e.planned, 160) || undefined, note: str(e.note, 500) || undefined };
   }
   // Keep only fields the app knows, with safe types and ranges. Unknown keys are dropped.
   function clean(d) {
@@ -3910,7 +3915,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   }
 
   function onKey(e) {
-    if (!PL || e.target.closest('dialog') !== PL.dlg || e.target.tagName === 'INPUT') return;
+    if (!PL || e.target.closest('dialog') !== PL.dlg || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     const st = PL.steps[PL.state.i];
     const timed = PL.state.endsAt != null || PL.state.status === 'paused';
     if (e.key === ' ' && timed && (!e.target.closest('button') || e.target.closest('[data-primary]'))) { e.preventDefault(); dispatch(PL.state.status === 'paused' ? 'resume' : 'pause'); }
@@ -4043,7 +4048,8 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     let weight = pf.weight != null ? r05(LOG.fromLb(LOG.toLb(pf.weight, pf.unit), unit)) : null;
     const bell = /(\d+(?:\.\d+)?)\s*kg/.exec(st.equip || '');
     if (st.block === 'Swings' && bell) weight = r05(LOG.fromLb(LOG.toLb(+bell[1], 'kg'), unit));
-    return { i, reps: st.reps, sec: st.sec, weight, unit, rpe: null, last, touched: false };
+    const alt = (PL.swaps && PL.swaps[st.title]) || '';
+    return { i, reps: st.reps, sec: st.sec, weight, unit, rpe: null, last, touched: false, alt, note: '', showAlt: !!alt, showNote: false };
   }
 
   function commitLog(i, manual) {
@@ -4058,13 +4064,17 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       weight: showWeight(st) && d.weight != null && d.weight !== '' ? LOG.clampNum(d.weight, 0, 2000) : null,
       unit: d.unit, rpe: d.rpe, at: Date.now()
     };
+    const alt = (d.alt || '').trim(), note = (d.note || '').trim();
+    if (alt && alt.toLowerCase() !== st.title.toLowerCase()) { entry.ex = alt.slice(0, 160); entry.planned = st.title; }
+    if (note) entry.note = note.slice(0, 500);
+    PL.swaps = PL.swaps || {}; if (alt) PL.swaps[st.title] = alt; else delete PL.swaps[st.title];
     if (entry.reps == null && entry.sec == null) return;
     S.log = LOG.addEntry(S.log, sessionKey(), { date: todayISO(), week: S.week, day: S.day, mode: S.mode }, entry);
     save();
     PL.logged++;
     if (LOG.isPR(S.log, entry)) {
       const best = LOG.round1(LOG.e1rm(entry.weight, entry.reps));
-      const t = `${st.title} ≈ ${best} ${entry.unit}`;
+      const t = `${entry.ex} ≈ ${best} ${entry.unit}`;
       if (!PL.prs.includes(t)) PL.prs.push(t);
       toast(`New best estimated 1-rep max: ${t}`);
       beep(1320, 140);
@@ -4109,10 +4119,24 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     fields.push(rpe);
     const l = d.last;
     const lastTxt = l ? `Last time: ${l.weight != null ? `${l.weight} ${l.unit} × ` : ''}${l.reps != null ? `${l.reps} reps` : `${l.sec} s`}${l.rpe ? ` @ RPE ${l.rpe}` : ''}` : 'First time logging this move.';
+    const redraw = (focusId) => { const box = PL.dlg.querySelector('.pl__log'); if (box) { box.replaceWith(logPanel(st)); const f = focusId && PL.dlg.querySelector('#' + focusId); if (f) f.focus({ preventScroll: true }); } };
+    const extras = [];
+    if (d.showAlt) extras.push(h('div', { class: 'field pl__alt' },
+      h('label', { for: 'lg-alt', class: 'stepper__label' }, 'Exercise you did instead'),
+      h('input', { id: 'lg-alt', class: 'input', type: 'text', maxlength: '120', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', placeholder: 'e.g. Glute bridge', value: d.alt || '', 'aria-describedby': 'lg-alt-h',
+        oninput: (e) => { d.alt = e.target.value; d.touched = true; } }),
+      h('p', { class: 'hint', id: 'lg-alt-h' }, `Logged under this name, marked as a swap for ${st.title}. Later sets of this move start with it.`)));
+    if (d.showNote) extras.push(h('div', { class: 'field pl__alt' },
+      h('label', { for: 'lg-note', class: 'stepper__label' }, 'Notes'),
+      h('textarea', { id: 'lg-note', class: 'input pl__note', rows: '2', maxlength: '500', placeholder: 'How it felt, form cues, anything to remember', oninput: (e) => { d.note = e.target.value; d.touched = true; } }, d.note || '')));
     return h('section', { class: 'pl__log', 'aria-label': 'Log this set' },
       h('div', { class: 'pl__logrow' }, fields),
+      extras,
       h('p', { class: 'hint' }, lastTxt, ' · Saves when you tap ', h('b', {}, st.sec ? 'Skip' : 'Done'), st.sec ? ' or the timer ends.' : '.'),
-      h('div', {}, h('button', { type: 'button', class: 'btn btn--sm', onclick: () => openStats(st.title) }, icon('chart'), 'Stats & history')));
+      h('div', { class: 'pl__logbtns' },
+        h('button', { type: 'button', class: 'btn btn--sm', onclick: () => openStats(st.title) }, icon('chart'), 'Stats & history'),
+        h('button', { type: 'button', class: 'btn btn--sm', 'aria-expanded': String(!!d.showAlt), onclick: () => { if (d.showAlt) { d.showAlt = false; d.alt = ''; redraw(); } else { d.showAlt = true; redraw('lg-alt'); } } }, d.showAlt ? 'Undo swap' : 'Did a different exercise?'),
+        d.showNote ? null : h('button', { type: 'button', class: 'btn btn--sm', onclick: () => { d.showNote = true; redraw('lg-note'); } }, 'Add notes')));
   }
 
   function toast(msg, action) {
@@ -4551,7 +4575,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
           const num = (field, val, lbl, w) => h('input', { class: 'input input--sm tnum', type: 'number', inputmode: 'decimal', value: val == null ? '' : String(val), 'aria-label': `${lbl}, ${e.ex} set ${e.set}`, style: `width:${w}`,
             onchange: (ev) => { S.log = LOG.updateEntry(S.log, s.key, idx, { [field]: ev.target.value === '' ? null : LOG.clampNum(ev.target.value, 0, 7200) }); save(); } });
           return h('tr', { role: 'row' },
-            h('td', { role: 'cell', class: 'lt-ex' }, e.ex, e.side ? h('span', { class: 'hint' }, ` · ${e.side.replace(' side', '')}`) : null),
+            h('td', { role: 'cell', class: 'lt-ex' }, e.ex, e.side ? h('span', { class: 'hint' }, ` · ${e.side.replace(' side', '')}`) : null, e.planned ? h('span', { class: 'hint lt-sub' }, `Swapped for ${e.planned}`) : null, e.note ? h('span', { class: 'hint lt-sub' }, `Note: ${e.note}`) : null),
             h('td', { role: 'cell', class: 'tnum', 'data-l': 'Set' }, e.set),
             h('td', { role: 'cell', 'data-l': e.reps != null ? 'Reps' : 'Secs' }, num(e.reps != null ? 'reps' : 'sec', e.reps != null ? e.reps : e.sec, e.reps != null ? 'Reps' : 'Seconds', '4.5em')),
             h('td', { role: 'cell', 'data-l': 'Weight' }, e.weight != null ? h('span', { class: 'nowrap' }, num('weight', e.weight, 'Weight', '5em'), ` ${e.unit}`) : h('span', { class: 'hint' }, '—')),
