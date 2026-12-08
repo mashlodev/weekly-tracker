@@ -1,5 +1,5 @@
 /* Recomp offline cache: fresh copy when online (3 s timeout), cached copy at the gym with no signal. */
-const CACHE = 'recomp-2026-12-07c';
+const CACHE = 'recomp-2026-12-08a';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

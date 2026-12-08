@@ -725,6 +725,25 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 .lt-sub { display: block; font-size: .85em; margin-top: 2px; }
 /* Form controls stay at 16px so iOS doesn't zoom in on focus */
 .input, input, select, textarea { font-size: 16px; }
+
+/* Skipped workouts: red everywhere */
+.tcell[data-s="skipped"] { background: var(--danger); border-color: var(--danger); color: var(--on-danger, #fff); }
+.tcell[data-s="skipped"] .tcell__n, .tcell[data-s="skipped"] .tcell__date, .tcell[data-s="skipped"] .tcell__mark { color: var(--on-danger, #fff); }
+.days .chip .days__skip { font-size: 12px; line-height: 1; font-weight: 900; color: var(--danger); }
+.days .chip.is-skipped { background: color-mix(in srgb, var(--danger) 16%, transparent); border-color: var(--danger); }
+.days .chip.is-skipped .days__num { color: var(--danger); }
+[data-theme="mono"] .days .chip.is-skipped { background: color-mix(in srgb, #ff5a52 26%, transparent); border-color: transparent; }
+[data-theme="mono"] .days .chip.is-skipped .days__num, [data-theme="mono"] .days .chip .days__skip { color: #ff6b63; }
+.days .chip.is-skipped[aria-pressed="true"], [data-theme="mono"] .days .chip.is-skipped[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: var(--on-danger, #fff); box-shadow: none; }
+.days .chip.is-skipped[aria-pressed="true"] .days__num, .days .chip.is-skipped[aria-pressed="true"] .days__dow, .days .chip.is-skipped[aria-pressed="true"] .days__skip { color: var(--on-danger, #fff); }
+.badge.badge--skip, [data-theme] .badge.badge--skip { background: var(--danger); border-color: var(--danger); color: var(--on-danger, #fff); }
+.hero.is-skipped { box-shadow: inset 0 0 0 2px var(--danger); }
+.btn.btn--skip, [data-theme] .btn.btn--skip { background: var(--danger); border-color: var(--danger); color: var(--on-danger, #fff); }
+.btn.btn--skipask { color: var(--danger); }
+.skip-note { margin: 8px 0 0; color: var(--danger); font-size: var(--fs-sm); font-weight: 650; }
+.ministat__skip { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--danger); }
+@media (forced-colors: active) { .tcell[data-s="skipped"], .badge--skip, .btn--skip { forced-color-adjust: none; background: Mark; color: MarkText; } }
+.toast .btn.btn, [data-theme] .toast .btn { background: transparent; color: var(--bg); border-color: currentColor; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -1722,8 +1741,8 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   }
 
   /* ---------- Day 1–84 tracker ---------- */
-  // One entry per program day. status: done | today | missed | rest (Sunday not done, in the past) | upcoming | open (no start date)
-  function tracker(startISO, todayISO, done) {
+  // One entry per program day. status: done | skipped (chosen on purpose) | today | missed | rest (Sunday not done, in the past) | upcoming | open (no start date)
+  function tracker(startISO, todayISO, done, skipped) {
     const DAY = 86400000;
     const a = parseISO(startISO); const t = parseISO(todayISO);
     const monIdx = (x) => (new Date(x).getUTCDay() + 6) % 7;
@@ -1735,6 +1754,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       const isDone = !!(done && done[`w${week}d${day}`]);
       let status = 'open';
       if (isDone) status = 'done';
+      else if (skipped && skipped[`w${week}d${day}`]) status = 'skipped';
       else if (date != null && t != null) status = date === t ? 'today' : date < t ? (day === 6 ? 'rest' : 'missed') : 'upcoming';
       days.push({ n, week, day, date: date == null ? null : new Date(date).toISOString().slice(0, 10), status });
     }
@@ -1746,15 +1766,17 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       const d = days[n - 1];
       if (d.status === 'done') streak++;
       else if (n === upto && d.status === 'today') continue;
+      else if (d.day === 6 && d.status === 'skipped') continue;
       else if (d.day === 6) continue;
       else break;
     }
     let best = 0; let run = 0;
     for (const d of days) { if (d.status === 'done') { run++; best = Math.max(best, run); } else if (!(d.day === 6 && d.status !== 'missed')) run = 0; }
     const doneCount = days.filter((d) => d.status === 'done').length;
+    const skippedCount = days.filter((d) => d.status === 'skipped').length;
     const due = todayN == null ? null : days.filter((d) => d.n <= Math.min(84, todayN) && d.day !== 6).length;
     const doneDue = todayN == null ? null : days.filter((d) => d.n <= Math.min(84, todayN) && d.day !== 6 && d.status === 'done').length;
-    return { days, todayN: todayN != null && todayN >= 1 && todayN <= 84 ? todayN : null, beforeStart: todayN != null && todayN < 1, finished: todayN != null && todayN > 84, doneCount, streak, best, onTrack: due ? Math.round((doneDue / due) * 100) : null };
+    return { days, todayN: todayN != null && todayN >= 1 && todayN <= 84 ? todayN : null, beforeStart: todayN != null && todayN < 1, finished: todayN != null && todayN > 84, doneCount, skippedCount, streak, best, onTrack: due ? Math.round((doneDue / due) * 100) : null };
   }
 
   const CORE = { sessionBlocks, sessionEquipment, tracker, startForWeek, parseRx, parseRest, parseCardio, phaseSlot, resolveRow, buildSession, sessionStats, fmtDur, initTimer, reduceTimer, remainingSec, scheduleFor };
@@ -2350,6 +2372,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     const o = { done: {}, log: {}, tread: [], measures: {} };
     if (!isObj(d)) return o;
     if (isObj(d.done)) for (const [k, v] of Object.entries(d.done)) if (/^w\d{1,2}d[0-6]$/.test(k) && v) o.done[k] = ISO.test(v) ? v : true;
+    if (isObj(d.skipped)) { o.skipped = {}; for (const [k, v] of Object.entries(d.skipped)) if (/^w\d{1,2}d[0-6]$/.test(k) && v && !o.done[k]) o.skipped[k] = ISO.test(v) ? v : true; }
     if (isObj(d.log)) for (const [k, s] of Object.entries(d.log)) {
       if (!isObj(s) || !Array.isArray(s.sets) || k.length > 20) continue;
       const sets = s.sets.map(cleanSet).filter(Boolean);
@@ -2415,6 +2438,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     for (const g of b.tread) if (!seen.has(`${g.id}|${g.date}|${g.at}`)) out.tread.push(g);
     for (const wk of new Set([...Object.keys(a.measures), ...Object.keys(b.measures)])) out.measures[wk] = Object.assign({}, b.measures[wk] || {}, a.measures[wk] || {});
     out.start = a.start || b.start;
+    out.skipped = {}; for (const [k, v] of Object.entries(Object.assign({}, b.skipped || {}, a.skipped || {}))) if (!out.done[k]) out.skipped[k] = v;
     out.unitPref = Object.assign({}, b.unitPref || {}, a.unitPref || {});
     out.treadBase = a.treadBase || b.treadBase; out.treadUnit = a.treadUnit || b.treadUnit;
     if (FUELC) { const f = FUELC.merge(a.fuel, b.fuel); if (f) out.fuel = f; }
@@ -3311,7 +3335,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const todayIdx = () => (new Date().getDay() + 6) % 7;
 
-  const S = Object.assign({ mode: 'gym', week: 1, day: todayIdx(), start: '', ready: 5, sound: true, voice: false, vibrate: true, done: {}, measures: {}, tab: 'workout', resume: null, log: {}, accent: 'orange', unitPref: {}, chartEx: '', chartMetric: 'top', chartUnit: 'lb', statRange: '3M', statBucket: 'week', tread: [], treadBase: 1, treadUnit: 'mph' }, store.load());
+  const S = Object.assign({ mode: 'gym', week: 1, day: todayIdx(), start: '', ready: 5, sound: true, voice: false, vibrate: true, done: {}, measures: {}, tab: 'workout', resume: null, log: {}, skipped: {}, accent: 'orange', unitPref: {}, chartEx: '', chartMetric: 'top', chartUnit: 'lb', statRange: '3M', statBucket: 'week', tread: [], treadBase: 1, treadUnit: 'mph' }, store.load());
   const sched = () => (S.start ? C.scheduleFor(S.start, todayISO()) : null);
   // Every time the app opens (and when the date rolls over) it jumps to today: the day always follows the calendar,
   // and the week does too once a start date exists.
@@ -3324,7 +3348,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   syncToToday();
   const isToday = () => { const s = sched(); return S.day === todayIdx() && (!s || s.week < 1 || s.week > 12 || s.week === S.week); };
   let saveFailed = !store.works();
-  const save = () => saveTo({ mode: S.mode, week: S.week, day: S.day, start: S.start, ready: S.ready, sound: S.sound, voice: S.voice, vibrate: S.vibrate, done: S.done, measures: S.measures, tab: S.tab, resume: S.resume, log: S.log, accent: S.accent, unitPref: S.unitPref, chartEx: S.chartEx, chartMetric: S.chartMetric, chartUnit: S.chartUnit, statRange: S.statRange, statBucket: S.statBucket, tread: S.tread, treadBase: S.treadBase, treadUnit: S.treadUnit, lastBackup: S.lastBackup, fuel: S.fuel, modeV2: S.modeV2, themeV3: S.themeV3, theme: S.theme, name: S.name, coachSeen: S.coachSeen });
+  const save = () => saveTo({ mode: S.mode, week: S.week, day: S.day, start: S.start, ready: S.ready, sound: S.sound, voice: S.voice, vibrate: S.vibrate, done: S.done, skipped: S.skipped, measures: S.measures, tab: S.tab, resume: S.resume, log: S.log, accent: S.accent, unitPref: S.unitPref, chartEx: S.chartEx, chartMetric: S.chartMetric, chartUnit: S.chartUnit, statRange: S.statRange, statBucket: S.statBucket, tread: S.tread, treadBase: S.treadBase, treadUnit: S.treadUnit, lastBackup: S.lastBackup, fuel: S.fuel, modeV2: S.modeV2, themeV3: S.themeV3, theme: S.theme, name: S.name, coachSeen: S.coachSeen });
   function saveTo(v) {
     const ok = store.save(v);
     if (!ok && !saveFailed) { saveFailed = true; toast('Couldn’t save on this device. Copy a backup from Settings so nothing is lost.'); }
@@ -3343,6 +3367,18 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   applyAccent();
   const sessionKey = () => doneKey(S.week, S.day);
   const doneKey = (w, d) => `w${w}d${d}`;
+  // Skip / un-skip a scheduled workout. Skipping clears a done tick; finishing or ticking a day clears its skip.
+  function setSkipped(w, d, on) {
+    const k = doneKey(w, d);
+    if (!S.skipped || typeof S.skipped !== 'object') S.skipped = {};
+    if (on) { S.skipped[k] = todayISO(); delete S.done[k]; if (S.resume && S.resume.week === w && S.resume.day === d) S.resume = null; }
+    else delete S.skipped[k];
+    save(); render();
+    const n = (w - 1) * 7 + d + 1;
+    announce(on ? `Day ${n} skipped` : `Day ${n} skip undone`);
+    toast(on ? `Day ${n} marked as skipped.` : `Skip undone for day ${n}.`, on ? { label: 'Undo', fn: () => setSkipped(w, d, false) } : null);
+  }
+  const isSkipped = (w, d) => !!(S.skipped && S.skipped[doneKey(w, d)]);
 
   /* ---------- tiny DOM helper ---------- */
   function h(tag, attrs, ...kids) {
@@ -3486,20 +3522,23 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
           onclick: () => { S.week = w; save(); render(); }
         }, h('span', {}, h('span', { class: 'sr-only' }, 'Week '), h('span', { 'aria-hidden': 'true' }, 'W'), String(w)), s && s.week === w ? h('span', { class: 'sr-only' }, ', this week') : null, s && s.week === w ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null))))));
     setTimeout(() => { const on = weeks.querySelector('[aria-pressed="true"]'); if (on) weeks.scrollLeft = Math.max(0, on.offsetLeft - weeks.clientWidth / 2 + on.offsetWidth / 2); }, 0);
-    const tr = C.tracker(S.start, todayISO(), S.done);
+    const tr = C.tracker(S.start, todayISO(), S.done, S.skipped);
     const days = h('div', { class: 'days', role: 'group', 'aria-label': 'Day' }, D.DAY_META.map((d, i) => {
       const done = S.done[doneKey(S.week, i)];
+      const skip = !done && isSkipped(S.week, i);
       const isT = s && s.week === S.week && s.day === i;
       const td = tr.days[(S.week - 1) * 7 + i];
       const num = td.date ? String(+td.date.slice(8)) : String(td.n);
-      return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.day === i), onclick: () => { S.day = i; save(); render(); } },
+      return h('button', { type: 'button', class: `chip${skip ? ' is-skipped' : ''}`, 'aria-pressed': String(S.day === i), onclick: () => { S.day = i; save(); render(); } },
         h('span', { class: 'days__dow' }, d.short, h('span', { class: 'sr-only' }, d.name.slice(3))),
         h('span', { class: 'days__num tnum' }, h('span', { class: 'sr-only' }, td.date ? ', ' + fmtDate(td.date).replace(/\d+$/, '') : ', day '), num),
         h('span', { class: 'sr-only' }, `, ${d.where}`),
         done ? h('span', { class: 'done' }, h('span', { 'aria-hidden': 'true' }, '✓'), h('span', { class: 'sr-only' }, ', completed')) : null,
-        isT ? h('span', { class: 'sr-only' }, ', today') : null, isT && !done ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null);
+        skip ? h('span', { class: 'days__skip' }, h('span', { 'aria-hidden': 'true' }, '✕'), h('span', { class: 'sr-only' }, ', skipped')) : null,
+        isT ? h('span', { class: 'sr-only' }, ', today') : null, isT && !done && !skip ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null);
     }));
     const weekDone = [0, 1, 2, 3, 4, 5, 6].filter((i) => S.done[doneKey(S.week, i)]).length;
+    const weekSkipped = [0, 1, 2, 3, 4, 5, 6].filter((i) => !S.done[doneKey(S.week, i)] && isSkipped(S.week, i)).length;
     const pct = Math.round((tr.doneCount / 84) * 100);
     const ARC = Math.PI * 40;
     const summary = h('section', { class: 'summary', 'aria-label': 'Program progress' },
@@ -3508,7 +3547,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
           h('p', { class: 'summary__sub' }, tr.todayN ? `Today is day ${tr.todayN}` : tr.finished ? 'Program complete' : 'Starts with your first workout')),
         h('div', { class: 'gauge', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 58"><path class="gauge__bg" d="M10 52a40 40 0 0180 0"/><path class="gauge__fg" d="M10 52a40 40 0 0180 0" stroke-dasharray="${ARC}" stroke-dashoffset="${ARC * (1 - pct / 100)}"/><text x="50" y="50" text-anchor="middle">${pct}%</text></svg>` })),
       h('div', { class: 'ministats' },
-        h('div', { class: 'ministat' }, h('span', {}, 'This week'), h('b', { class: 'tnum' }, `${weekDone}`, h('small', {}, ' / 7 sessions'))),
+        h('div', { class: 'ministat' }, h('span', {}, 'This week'), h('b', { class: 'tnum' }, `${weekDone}`, h('small', {}, ' / 7 sessions')), weekSkipped ? h('span', { class: 'ministat__skip tnum' }, `${weekSkipped} skipped`) : null),
         h('div', { class: 'ministat' }, h('span', {}, 'Streak'), h('b', { class: 'tnum' }, `${tr.streak}`, h('small', {}, tr.streak === 1 ? ' day' : ' days')))));
     const s2 = sched();
     const status = h('div', { class: 'today-row' },
@@ -3528,15 +3567,17 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
     const steps = C.buildSession(D, S.week, S.day, S.mode, { readySec: S.ready });
     const stats = C.sessionStats(steps);
     const done = S.done[doneKey(S.week, S.day)];
+    const skipped = !done && isSkipped(S.week, S.day);
     const resumable = S.resume && S.resume.week === S.week && S.resume.day === S.day && S.resume.mode === S.mode && Date.now() - S.resume.at < 12 * 3600e3;
     const where = S.mode === 'home' ? 'No equipment' : meta.where === 'Home' ? (S.day === 6 ? 'Home' : 'Home · bands & treadmill') : 'Gym · as programmed';
     const gear = C.sessionEquipment(D, S.week, S.day, S.mode);
     const lead = rowsFor().find((r) => !r.k && r.block === 'Strength') || rowsFor().find((r) => !r.k);
     const leadInfo = lead ? C.resolveRow(lead, S.week, S.mode, D.HOME) : { fig: 'mobility', prop: null, name: 'Mobility' };
     const go = () => startPlayer(resumable ? S.resume.i : 0);
-    const hero = h('section', { class: 'hero', 'aria-labelledby': 'sess-title' },
+    const hero = h('section', { class: `hero${skipped ? ' is-skipped' : ''}`, 'aria-labelledby': 'sess-title' },
       h('div', { class: 'hero__banner' }, figure(leadInfo.fig, { prop: leadInfo.prop, label: leadInfo.name }),
-        done ? h('span', { class: 'badge badge--accent hero__done' }, '✓ Done') : null),
+        done ? h('span', { class: 'badge badge--accent hero__done' }, '✓ Done') : null,
+        skipped ? h('span', { class: 'badge badge--skip hero__done' }, '✕ Skipped') : null),
       h('div', { class: 'hero__head' },
         h('div', {}, h('p', { class: 'eyebrow' }, `Week ${S.week} · ${meta.name} · Phase ${ph.n}`), h('h2', { id: 'sess-title' }, meta.title)),
         h('button', { type: 'button', class: 'playbtn', onclick: go }, icon('play'), h('span', { class: 'sr-only' }, resumable ? 'Resume workout' : 'Play workout'))),
@@ -3553,7 +3594,11 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       S.day === 0 ? h('p', { class: 'phase-note' }, ph.blurb) : null,
       h('div', { class: 'hero__actions' },
         resumable ? h('button', { type: 'button', class: 'btn btn--primary btn--lg', onclick: () => startPlayer(S.resume.i) }, icon('play'), 'Resume') : null,
-        h('button', { type: 'button', class: `btn ${resumable ? '' : 'btn--primary'} btn--lg`, onclick: () => startPlayer(0) }, icon('play'), resumable ? 'Start over' : 'Start workout')));
+        h('button', { type: 'button', class: `btn ${resumable ? '' : 'btn--primary'} btn--lg`, onclick: () => startPlayer(0) }, icon('play'), resumable ? 'Start over' : skipped ? 'Do it anyway' : 'Start workout'),
+        done ? null : skipped
+          ? h('button', { type: 'button', class: 'btn btn--lg btn--skip', onclick: () => setSkipped(S.week, S.day, false) }, 'Undo skip')
+          : h('button', { type: 'button', class: 'btn btn--lg btn--ghost btn--skipask', onclick: () => setSkipped(S.week, S.day, true) }, 'Skip workout')),
+      skipped ? h('p', { class: 'skip-note' }, `Skipped${typeof S.skipped[doneKey(S.week, S.day)] === 'string' ? ' on ' + fmtDate(S.skipped[doneKey(S.week, S.day)]) : ''}. Finishing it later clears the skip.`) : null);
     const blocks = C.sessionBlocks(steps);
     const checklist = h('section', { class: 'checklist', 'aria-labelledby': 'ck-t' },
       h('div', { class: 'sec-head' }, h('h2', { id: 'ck-t' }, 'Session checklist'), h('span', { class: 'hint tnum' }, `${blocks.length} parts`)),
@@ -3683,20 +3728,20 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
 
 
   /* ---------- Day 1–84 tracker ---------- */
-  const MARK = { done: '✓', missed: '✕', rest: '–', today: '', upcoming: '', open: '' };
-  const STATUS_TXT = { done: 'done', missed: 'missed', rest: 'rest day', today: 'today', upcoming: 'upcoming', open: 'not done' };
+  const MARK = { done: '✓', skipped: '✕', missed: '✕', rest: '–', today: '', upcoming: '', open: '' };
+  const STATUS_TXT = { done: 'done', skipped: 'skipped', missed: 'missed', rest: 'rest day', today: 'today', upcoming: 'upcoming', open: 'not done' };
   const SHORT_TITLE = ['Lower A', 'Upper A', 'Weak-link', 'Lower B', 'Upper B', 'Full body', 'Mobility'];
   const fmtShort = (iso) => fmtDate(iso);
 
   function trackerPanel() {
-    const tr = C.tracker(S.start, todayISO(), S.done);
+    const tr = C.tracker(S.start, todayISO(), S.done, S.skipped);
     const tiles = h('div', { class: 'tiles' },
       tile(tr.todayN ? `Day ${tr.todayN}` : tr.finished ? 'Complete' : tr.beforeStart ? 'Not started' : '—', tr.todayN ? 'of 84' : tr.beforeStart ? `starts ${fmtShort(S.start)}` : tr.finished ? 'all 84 days passed' : 'set a start date'),
-      tile(`${tr.doneCount}`, 'of 84 days done'),
+      tile(`${tr.doneCount}`, `of 84 days done${tr.skippedCount ? ` · ${tr.skippedCount} skipped` : ''}`),
       tile(`${tr.streak}`, `day streak${tr.best ? ` · best ${tr.best}` : ''}`),
       tr.onTrack != null ? tile(`${tr.onTrack}%`, 'of training days so far') : null);
     const legend = h('ul', { class: 'legend', 'aria-label': 'Legend' },
-      [['done', 'Done'], ['today', 'Today'], ['missed', 'Missed'], ['rest', 'Rest day skipped'], ['upcoming', 'Upcoming']].map(([k, l]) =>
+      [['done', 'Done'], ['today', 'Today'], ['skipped', 'Skipped'], ['missed', 'Missed'], ['rest', 'Rest day skipped'], ['upcoming', 'Upcoming']].map(([k, l]) =>
         h('li', {}, h('span', { class: `tcell tcell--key`, 'data-s': k, 'aria-hidden': 'true' }, MARK[k]), l)));
     const grid = h('div', { class: 'tgrid' },
       h('span', { class: 'tgrid__corner', 'aria-hidden': 'true' }),
@@ -3722,7 +3767,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       !S.start ? h('div', { class: 'today-row' }, h('p', { class: 'hint' }, 'Set your Week 1 start date to put real dates on the calendar and track missed days. It’s set for you when you start your first workout.'),
         h('button', { type: 'button', class: 'btn', onclick: openSettings }, 'Set start date')) : null,
       legend, grid,
-      h('p', { class: 'hint' }, 'Finishing a workout ticks its day automatically. Tap any day to open its session or tick it by hand. Unfinished Sundays (rest & mobility) never break your streak.'));
+      h('p', { class: 'hint' }, 'Finishing a workout ticks its day automatically. Tap any day to open its session, tick it by hand or mark it skipped. Unfinished Sundays (rest & mobility) never break your streak.'));
   }
 
   function openDay(d) {
@@ -3735,7 +3780,8 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
         h('h2', { id: 'od-t' }, meta.title),
         h('p', { class: 'card__sub' }, `Status: ${STATUS_TXT[d.status]}${S.done[k] && S.done[k] !== true && /\d{4}-/.test(S.done[k]) ? ` (ticked ${fmtShort(S.done[k])})` : ''}${logged ? ` · ${logged} sets logged` : ''}`),
         h('div', { class: 'dlg__actions' },
-          h('button', { type: 'button', class: 'btn', onclick: () => { if (S.done[k]) delete S.done[k]; else S.done[k] = todayISO(); save(); dlg.close(); render(); announce(`Day ${d.n} ${S.done[k] ? 'ticked' : 'unticked'}`); } }, S.done[k] ? 'Mark not done' : 'Mark done'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { if (S.done[k]) delete S.done[k]; else { S.done[k] = todayISO(); if (S.skipped) delete S.skipped[k]; } save(); dlg.close(); render(); announce(`Day ${d.n} ${S.done[k] ? 'ticked' : 'unticked'}`); } }, S.done[k] ? 'Mark not done' : 'Mark done'),
+          S.done[k] ? null : h('button', { type: 'button', class: `btn${S.skipped && S.skipped[k] ? ' btn--skip' : ' btn--danger'}`, onclick: () => { dlg.close(); setSkipped(d.week, d.day, !(S.skipped && S.skipped[k])); } }, S.skipped && S.skipped[k] ? 'Undo skip' : 'Skip'),
           logged ? h('button', { type: 'button', class: 'btn', onclick: () => { S.tab = 'log'; save(); dlg.close(); render(); } }, 'See log') : null,
           h('button', { type: 'button', class: 'btn btn--primary', 'data-focus': '', onclick: () => { S.week = d.week; S.day = d.day; S.tab = 'workout'; save(); dlg.close(); render(); window.scrollTo(0, 0); } }, 'Open session'))));
     dlg.addEventListener('close', () => dlg.remove());
@@ -3895,7 +3941,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
       return;
     }
     if (next.status === 'finished') {
-      S.done[doneKey(S.week, S.day)] = todayISO(); S.resume = null; save();
+      S.done[doneKey(S.week, S.day)] = todayISO(); if (S.skipped) delete S.skipped[doneKey(S.week, S.day)]; S.resume = null; save();
       beep(880, 180); setTimeout(() => beep(1175, 260), 200); buzz([100, 60, 200]); say('Workout complete. Nice work.');
       announce('Workout complete.');
       return;
@@ -4155,7 +4201,7 @@ dialog { box-shadow: 0 24px 60px rgb(0 0 0 / .4); }
   const countsTxt = (c) => (c.empty ? 'nothing recorded yet' : [`${c.days} day${c.days === 1 ? '' : 's'} ticked`, `${c.sessions} logged workout${c.sessions === 1 ? '' : 's'} (${c.sets} sets)`, `${c.treadmill} treadmill session${c.treadmill === 1 ? '' : 's'}`, `${c.measures} measurement week${c.measures === 1 ? '' : 's'}`, c.fuel ? `${c.fuel} day${c.fuel === 1 ? '' : 's'} of food and weight` : null].filter(Boolean).join(' · '));
 
   function applyData(d) {
-    S.done = d.done || {}; S.log = d.log || {}; S.tread = d.tread || []; S.measures = d.measures || {};
+    S.done = d.done || {}; S.skipped = d.skipped || {}; S.log = d.log || {}; S.tread = d.tread || []; S.measures = d.measures || {};
     S.start = d.start || ''; S.unitPref = d.unitPref || {}; if (d.treadBase) S.treadBase = d.treadBase; if (d.treadUnit) S.treadUnit = d.treadUnit;
     S.fuel = d.fuel || undefined;
     S.resume = null; syncToToday(); save(); render();
